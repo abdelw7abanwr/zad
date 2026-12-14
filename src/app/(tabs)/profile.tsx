@@ -1,0 +1,641 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AuroraBackdrop } from '@/components/AuroraBackdrop';
+import { formatArabicDate } from '@/components/DateOfBirthPicker';
+import { GlassSurface } from '@/components/GlassSurface';
+import {
+  AdhkarIcon3D,
+  Coin3D,
+  MushafIcon3D,
+  RankBadge3D,
+  TrophyBadge3D,
+} from '@/components/Icons3D';
+import { AppFonts } from '@/constants/fonts';
+import { PRAYERS } from '@/constants/prayers';
+import { Radius, Spacing, ThemePreference } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/use-app-theme';
+import { playSound } from '@/services/soundService';
+import { useZadStore } from '@/store/useZadStore';
+import { PrayerMeta } from '@/types/zad';
+import {
+  calculateAgeYears,
+  formatDayHeaderAr,
+  getPrayerAvailability,
+  toLocalIsoDate,
+} from '@/utils/prayerTimes';
+
+function getRankInfo(points: number): {
+  title: string;
+  tier: 'bronze' | 'silver' | 'emerald' | 'gold';
+} {
+  if (points >= 800) return { title: 'المستوى المتقدم', tier: 'gold' };
+  if (points >= 400) return { title: 'مستوى الثبات', tier: 'emerald' };
+  if (points >= 150) return { title: 'مستوى المواظبة', tier: 'silver' };
+  return { title: 'المستوى التأسيسي', tier: 'bronze' };
+}
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'فاتح' },
+  { value: 'dark', label: 'داكن' },
+  { value: 'system', label: 'تلقائي' },
+];
+
+export default function ProfileScreen() {
+  const { theme, themePreference, setThemePreference } = useAppTheme();
+
+  const profile = useZadStore((state) => state.profile);
+  const totalPoints = useZadStore((state) => state.totalPoints);
+  const totalPrayersCount = useZadStore((state) => state.totalPrayersCount);
+  const totalAdhkarCount = useZadStore((state) => state.totalAdhkarCount);
+  const totalQuranPagesCount = useZadStore(
+    (state) => state.totalQuranPagesCount
+  );
+  const claimedChests = useZadStore((state) => state.claimedChests);
+  const currentStreak = useZadStore((state) => state.currentStreak);
+  const completedByDate = useZadStore((state) => state.completedByDate);
+  const soundEnabled = useZadStore((state) => state.soundEnabled);
+  const setSoundPreference = useZadStore((state) => state.setSoundPreference);
+
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (!profile) {
+      router.replace('/');
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const todayIso = useMemo(() => toLocalIsoDate(now), [now]);
+  const todayHeader = useMemo(
+    () => formatDayHeaderAr(todayIso, todayIso),
+    [todayIso]
+  );
+
+  if (!profile) return null;
+
+  const isFemale = profile.gender === 'female';
+  const age = calculateAgeYears(profile.birthDate, now);
+  const todayDone = completedByDate[todayIso] ?? [];
+  const rank = getRankInfo(totalPoints);
+
+  const handleToggleSound = async (next: boolean) => {
+    await setSoundPreference(next);
+    if (next) {
+      playSound('tap');
+    }
+  };
+
+  const renderPrayerRow = ({
+    item: prayer,
+    index,
+  }: {
+    item: PrayerMeta;
+    index: number;
+  }) => {
+    const avail = getPrayerAvailability(todayIso, prayer.key, now);
+    const done = todayDone.includes(prayer.key);
+    const isFirst = index === 0;
+    const isLast = index === PRAYERS.length - 1;
+
+    return (
+      <View
+        style={[
+          styles.scheduleRow,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            borderTopWidth: isFirst ? 1 : 0,
+            borderBottomWidth: 1,
+            borderTopLeftRadius: isFirst ? Radius.lg : 0,
+            borderTopRightRadius: isFirst ? Radius.lg : 0,
+            borderBottomLeftRadius: isLast ? Radius.lg : 0,
+            borderBottomRightRadius: isLast ? Radius.lg : 0,
+          },
+        ]}>
+        <View
+          style={[
+            styles.statusPill,
+            {
+              backgroundColor: done
+                ? theme.primarySoft
+                : avail.allowed
+                  ? theme.goldSoft
+                  : theme.surfaceMuted,
+            },
+          ]}>
+          <Text
+            style={[
+              styles.statusText,
+              {
+                color: done
+                  ? theme.primary
+                  : avail.allowed
+                    ? theme.gold
+                    : theme.textMuted,
+              },
+            ]}>
+            {done ? 'مكتملة' : avail.allowed ? 'متاحة الآن' : 'لم يحن وقتها'}
+          </Text>
+        </View>
+
+        <Text style={[styles.scheduleTime, { color: theme.textSecondary }]}>
+          {avail.timeLabelAr}
+        </Text>
+
+        <View style={styles.scheduleNameGroup}>
+          <Text style={[styles.scheduleName, { color: theme.textPrimary }]}>
+            {prayer.nameAr}
+          </Text>
+          <Ionicons name={prayer.icon} size={18} color={theme.primary} />
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.root}>
+      <AuroraBackdrop />
+
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <FlatList
+          data={PRAYERS}
+          keyExtractor={(p) => p.key}
+          renderItem={renderPrayerRow}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.headerSections}>
+              <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
+                الملف الشخصي
+              </Text>
+
+              {/* Identity Summary */}
+              <GlassSurface
+                variant="surface"
+                radius={Radius.xl}
+                style={styles.heroCard}>
+                <View style={styles.identityTop}>
+                  <View style={styles.rankBadgeBox}>
+                    <RankBadge3D tier={rank.tier} size={56} />
+                    <Text style={[styles.rankText, { color: theme.gold }]}>
+                      {rank.title}
+                    </Text>
+                  </View>
+
+                  <View style={styles.identityTextCol}>
+                    <Text
+                      style={[styles.fullName, { color: theme.textPrimary }]}>
+                      {profile.fullName}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.identitySub,
+                        { color: theme.textSecondary },
+                      ]}>
+                      {isFemale ? 'أنثى' : 'ذكر'} •{' '}
+                      {formatArabicDate(profile.birthDate)}
+                      {age !== null ? ` (${age} سنة)` : ''}
+                    </Text>
+                  </View>
+                </View>
+
+                <View
+                  style={[styles.divider, { backgroundColor: theme.border }]}
+                />
+
+                {/* Key Metrics Row with 3D Sculpted Icons & Hairline Dividers */}
+                <View
+                  style={[
+                    styles.metricsBox,
+                    {
+                      backgroundColor: theme.surfaceMuted,
+                      borderColor: theme.border,
+                    },
+                  ]}>
+                  <View style={styles.metricCell}>
+                    <Coin3D size={28} />
+                    <Text style={[styles.metricNum, { color: theme.gold }]}>
+                      {totalPoints}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.metricLabel,
+                        { color: theme.textSecondary },
+                      ]}>
+                      النقاط
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.metricDivider,
+                      { backgroundColor: theme.border },
+                    ]}
+                  />
+                  <View style={styles.metricCell}>
+                    <TrophyBadge3D size={28} claimed={totalPrayersCount > 0} />
+                    <Text
+                      style={[styles.metricNum, { color: theme.textPrimary }]}>
+                      {totalPrayersCount}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.metricLabel,
+                        { color: theme.textSecondary },
+                      ]}>
+                      الصلوات
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.metricDivider,
+                      { backgroundColor: theme.border },
+                    ]}
+                  />
+                  <View style={styles.metricCell}>
+                    <MushafIcon3D size={28} />
+                    <Text
+                      style={[styles.metricNum, { color: theme.textPrimary }]}>
+                      {totalQuranPagesCount}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.metricLabel,
+                        { color: theme.textSecondary },
+                      ]}>
+                      القرآن
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.metricDivider,
+                      { backgroundColor: theme.border },
+                    ]}
+                  />
+                  <View style={styles.metricCell}>
+                    <AdhkarIcon3D size={28} />
+                    <Text
+                      style={[styles.metricNum, { color: theme.textPrimary }]}>
+                      {totalAdhkarCount}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.metricLabel,
+                        { color: theme.textSecondary },
+                      ]}>
+                      الأذكار
+                    </Text>
+                  </View>
+                </View>
+
+                <Text
+                  style={[styles.streakSummary, { color: theme.textMuted }]}>
+                  الأيام المكتملة (5/5): {claimedChests.length} • السلسلة
+                  الحالية: {currentStreak} يوم
+                </Text>
+              </GlassSurface>
+
+              {/* Appearance & Sound Settings */}
+              <GlassSurface
+                variant="surface"
+                radius={Radius.xl}
+                style={styles.settingsCard}>
+                <View style={styles.themeSettingBlock}>
+                  <Text
+                    style={[styles.settingTitle, { color: theme.textPrimary }]}>
+                    مظهر التطبيق
+                  </Text>
+                  <View
+                    style={[
+                      styles.segmentedBar,
+                      { backgroundColor: theme.surfaceMuted },
+                    ]}>
+                    {THEME_OPTIONS.map((opt) => {
+                      const active = opt.value === themePreference;
+                      return (
+                        <Pressable
+                          key={opt.value}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: active }}
+                          onPress={() => {
+                            playSound('tap');
+                            void setThemePreference(opt.value);
+                          }}
+                          style={[
+                            styles.segmentOption,
+                            active && { backgroundColor: theme.primary },
+                          ]}>
+                          <Text
+                            style={[
+                              styles.segmentLabel,
+                              {
+                                color: active
+                                  ? theme.textOnPrimary
+                                  : theme.textPrimary,
+                              },
+                            ]}>
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View
+                  style={[styles.divider, { backgroundColor: theme.border }]}
+                />
+
+                <View style={styles.settingRow}>
+                  <Switch
+                    value={soundEnabled}
+                    onValueChange={(v) => void handleToggleSound(v)}
+                    trackColor={{
+                      false: theme.borderStrong,
+                      true: theme.primary,
+                    }}
+                    thumbColor="#FFFFFF"
+                  />
+                  <View style={styles.settingTextCol}>
+                    <Text
+                      style={[
+                        styles.settingTitle,
+                        { color: theme.textPrimary },
+                      ]}>
+                      الأصوات التفاعلية
+                    </Text>
+                    <Text
+                      style={[
+                        styles.settingSub,
+                        { color: theme.textSecondary },
+                      ]}>
+                      أصوات هادئة عند التنقل وإتمام الصلوات والأذكار
+                    </Text>
+                  </View>
+                </View>
+              </GlassSurface>
+
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionDate, { color: theme.primary }]}>
+                  {todayHeader.shortDateAr}
+                </Text>
+                <Text
+                  style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+                  مواقيت صلوات اليوم
+                </Text>
+              </View>
+            </View>
+          }
+          ListFooterComponent={
+            <View style={styles.footerWrap}>
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  router.push('/?edit=1');
+                }}
+                style={({ pressed }) => [
+                  styles.editButton,
+                  {
+                    backgroundColor: theme.primary,
+                    opacity: pressed ? 0.88 : 1,
+                  },
+                ]}>
+                <Ionicons
+                  name="create-outline"
+                  size={19}
+                  color={theme.textOnPrimary}
+                />
+                <Text
+                  style={[
+                    styles.editButtonText,
+                    { color: theme.textOnPrimary },
+                  ]}>
+                  تعديل البيانات الشخصية
+                </Text>
+              </Pressable>
+            </View>
+          }
+        />
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: 124,
+    maxWidth: 488,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  headerSections: {
+    gap: Spacing.lg,
+    marginBottom: Spacing.sm,
+  },
+  screenTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 24,
+    textAlign: 'right',
+    paddingHorizontal: Spacing.xs,
+  },
+  heroCard: {
+    padding: Spacing.xl,
+    gap: Spacing.md,
+  },
+  identityTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
+  identityTextCol: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  fullName: {
+    fontFamily: AppFonts.bold,
+    fontSize: 20,
+    textAlign: 'right',
+  },
+  identitySub: {
+    fontFamily: AppFonts.regular,
+    fontSize: 13,
+    textAlign: 'right',
+  },
+  rankBadgeBox: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  rankText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 11,
+  },
+  divider: {
+    height: 1,
+    width: '100%',
+  },
+  metricsBox: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.xs,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+  },
+  metricDivider: {
+    width: 1,
+    height: 44,
+  },
+  metricCell: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+  },
+  metricNum: {
+    fontFamily: AppFonts.bold,
+    fontSize: 18,
+  },
+  metricLabel: {
+    fontFamily: AppFonts.medium,
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  streakSummary: {
+    fontFamily: AppFonts.medium,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  settingsCard: {
+    padding: Spacing.xl,
+    gap: Spacing.lg,
+  },
+  themeSettingBlock: {
+    gap: Spacing.sm,
+  },
+  segmentedBar: {
+    flexDirection: 'row-reverse',
+    padding: 4,
+    borderRadius: Radius.md,
+    gap: 4,
+  },
+  segmentOption: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentLabel: {
+    fontFamily: AppFonts.bold,
+    fontSize: 14,
+  },
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
+  settingTextCol: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  settingTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
+    textAlign: 'right',
+  },
+  settingSub: {
+    fontFamily: AppFonts.regular,
+    fontSize: 12,
+    textAlign: 'right',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.xs,
+  },
+  sectionTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 16,
+  },
+  sectionDate: {
+    fontFamily: AppFonts.semiBold,
+    fontSize: 13,
+  },
+  scheduleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 13,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+  },
+  scheduleNameGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: Spacing.sm,
+    width: 86,
+  },
+  scheduleName: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
+  },
+  scheduleTime: {
+    fontFamily: AppFonts.medium,
+    fontSize: 14,
+  },
+  statusPill: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+    minWidth: 88,
+    alignItems: 'center',
+  },
+  statusText: {
+    fontFamily: AppFonts.semiBold,
+    fontSize: 12,
+  },
+  footerWrap: {
+    marginTop: Spacing.lg,
+  },
+  editButton: {
+    minHeight: 50,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    borderRadius: Radius.md,
+  },
+  editButtonText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
+  },
+});

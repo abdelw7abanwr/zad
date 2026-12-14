@@ -1,0 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+:root {
+  --font-display: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-quran: 'Amiri Quran', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+}
