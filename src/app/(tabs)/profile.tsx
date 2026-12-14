@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
+  Linking,
   Pressable,
   StyleSheet,
   Switch,
@@ -509,6 +510,198 @@ export default function ProfileScreen() {
                   تعديل البيانات الشخصية
                 </Text>
               </Pressable>
+
+              {/* Legal & Policy Links Card */}
+              <GlassSurface
+                variant="surface"
+                radius={Radius.xl}
+                style={styles.legalCard}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="الشروط والأحكام"
+                  onPress={() => {
+                    playSound('tap');
+                    router.push('/terms');
+                  }}
+                  style={({ pressed }) => [
+                    styles.legalRow,
+                    { opacity: pressed ? 0.72 : 1 },
+                  ]}>
+                  <Ionicons
+                    name="chevron-back"
+                    size={18}
+                    color={theme.textMuted}
+                  />
+                  <View style={styles.legalRowRight}>
+                    <Text
+                      style={[
+                        styles.legalRowTitle,
+                        { color: theme.textPrimary },
+                      ]}>
+                      الشروط والأحكام
+                    </Text>
+                    <View
+                      style={[
+                        styles.legalIconBox,
+                        { backgroundColor: theme.primarySoft },
+                      ]}>
+                      <MaterialCommunityIcons
+                        name="file-document-outline"
+                        size={19}
+                        color={theme.primary}
+                      />
+                    </View>
+                  </View>
+                </Pressable>
+
+                <View
+                  style={[styles.divider, { backgroundColor: theme.border }]}
+                />
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="سياسة الاستخدام والخصوصية"
+                  onPress={() => {
+                    playSound('tap');
+                    router.push('/usage-policy');
+                  }}
+                  style={({ pressed }) => [
+                    styles.legalRow,
+                    { opacity: pressed ? 0.72 : 1 },
+                  ]}>
+                  <Ionicons
+                    name="chevron-back"
+                    size={18}
+                    color={theme.textMuted}
+                  />
+                  <View style={styles.legalRowRight}>
+                    <Text
+                      style={[
+                        styles.legalRowTitle,
+                        { color: theme.textPrimary },
+                      ]}>
+                      سياسة الاستخدام والخصوصية
+                    </Text>
+                    <View
+                      style={[
+                        styles.legalIconBox,
+                        { backgroundColor: theme.primarySoft },
+                      ]}>
+                      <MaterialCommunityIcons
+                        name="shield-check-outline"
+                        size={19}
+                        color={theme.primary}
+                      />
+                    </View>
+                  </View>
+                </Pressable>
+              </GlassSurface>
+
+              {/* Sadaqah Jariyah Dedication Card */}
+              <GlassSurface
+                variant="surface"
+                radius={Radius.xl}
+                style={[
+                  styles.sadaqahCard,
+                  { borderColor: theme.gold, borderWidth: 1.2 },
+                ]}>
+                <View
+                  style={[
+                    styles.sadaqahBadge,
+                    { backgroundColor: theme.goldSoft },
+                  ]}>
+                  <MaterialCommunityIcons
+                    name="heart-outline"
+                    size={18}
+                    color={theme.gold}
+                  />
+                  <Text style={[styles.sadaqahBadgeText, { color: theme.gold }]}>
+                    صدقة جارية
+                  </Text>
+                </View>
+
+                <Text
+                  style={[styles.sadaqahTitle, { color: theme.textPrimary }]}>
+                  هذا المشروع صدقة جارية عن روح المطور ووالديه
+                </Text>
+                <Text
+                  style={[styles.sadaqahDua, { color: theme.textSecondary }]}>
+                  اللَّهُمَّ اغْفِرْ لَهُمْ وَارْحَمْهُمْ، وَاجْعَلْ هَذَا الْعَمَلَ
+                  خَالِصاً لِوَجْهِكَ الْكَرِيمِ، وَبَارِكْ فِي كُلِّ مَنِ انْتَفَعَ
+                  بِهِ أَوْ نَشَرَهُ.
+                </Text>
+              </GlassSurface>
+
+              {/* Open Source, Free, Ad-Free & Developer Credit Footer */}
+              <View style={styles.creditsFooter}>
+                <Text
+                  style={[
+                    styles.openSourceLine,
+                    { color: theme.textSecondary },
+                  ]}>
+                  المشروع مفتوح المصدر، مجاني بالكامل وبدون إعلانات
+                </Text>
+
+                <View style={styles.creditsLinksRow}>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="المستودع المفتوح المصدر على GitHub"
+                    onPress={() => {
+                      playSound('tap');
+                      void Linking.openURL(
+                        'https://github.com/abdelw7abanwr/zad'
+                      ).catch(() => {});
+                    }}
+                    style={[
+                      styles.creditPill,
+                      {
+                        backgroundColor: theme.surface,
+                        borderColor: theme.border,
+                      },
+                    ]}>
+                    <Ionicons
+                      name="logo-github"
+                      size={15}
+                      color={theme.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.creditPillText,
+                        { color: theme.textSecondary },
+                      ]}>
+                      GitHub
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="الشركة المطورة olovix.com"
+                    onPress={() => {
+                      playSound('tap');
+                      void Linking.openURL('https://olovix.com').catch(() => {});
+                    }}
+                    style={[
+                      styles.creditPill,
+                      {
+                        backgroundColor: theme.primarySoft,
+                        borderColor: theme.primary,
+                      },
+                    ]}>
+                    <Ionicons
+                      name="globe-outline"
+                      size={15}
+                      color={theme.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.creditPillTextBold,
+                        { color: theme.primary },
+                      ]}>
+                      تطوير: olovix.com
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
             </View>
           }
         />
@@ -749,6 +942,7 @@ const styles = StyleSheet.create({
   },
   footerWrap: {
     marginTop: Spacing.lg,
+    gap: Spacing.lg,
   },
   editButton: {
     minHeight: 50,
@@ -761,5 +955,96 @@ const styles = StyleSheet.create({
   editButtonText: {
     fontFamily: AppFonts.bold,
     fontSize: 15,
+  },
+  legalCard: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xs,
+  },
+  legalRow: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.sm,
+  },
+  legalRowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  legalIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legalRowTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
+    textAlign: 'right',
+  },
+  sadaqahCard: {
+    padding: Spacing.xl,
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  sadaqahBadge: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+  },
+  sadaqahBadgeText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 12,
+  },
+  sadaqahTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  sadaqahDua: {
+    fontFamily: AppFonts.regular,
+    fontSize: 13,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  creditsFooter: {
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.md,
+  },
+  openSourceLine: {
+    fontFamily: AppFonts.semiBold,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  creditsLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    flexWrap: 'wrap',
+  },
+  creditPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  creditPillText: {
+    fontFamily: AppFonts.semiBold,
+    fontSize: 12,
+  },
+  creditPillTextBold: {
+    fontFamily: AppFonts.bold,
+    fontSize: 13,
   },
 });

@@ -31,12 +31,12 @@
 
 > **اللَّهُمَّ اجْعَلْ هَذَا الْعَمَلَ صَدَقَةً جَارِيَةً خَالِصَةً لِوَجْهِكَ الْكَرِيمِ، عَنْ رُوحِ الْمُطَوِّرِ وَوَالِدَيْهِ، وَاغْفِرْ لَهُمْ، وَارْحَمْهُمْ، وَبَارِكْ فِي كُلِّ مَنْ نَشَرَهُ أَوْ سَاهَمَ فِي تَطْوِيرِهِ أَوِ انْتَفَعَ بِهِ.**
 
-هذا المشروع **مجاني بالكامل، خالٍ من الإعلانات، ومفتوح المصدر (Open Source)** بموجب رخصة MIT، أُعدّ ليكون **صدقة جارية عن روح المطور ووالديه**. يُرحَّب بكل مطور ومصمم يود المساهمة في تطويره أو نشره ابتغاء الأجر والنفع العام.
+هذا المشروع **مجاني بالكامل، خالٍ من الإعلانات، ومفتوح المصدر (Open Source)** بموجب رخصة MIT، أُعدّ ليكون **صدقة جارية عن روح المطور ووالديه**. طُوِّر التطبيق بواسطة **[olovix.com](https://olovix.com)**، ويُرحَّب بكل مطور ومصمم يود المساهمة في تطويره أو نشره ابتغاء الأجر والنفع العام.
 
 ## المميزات الرئيسية
 
 - **خريطة الصلوات اليومية (مسار تصاعدي لأعلى):** مسار يومي يبدأ من الفجر صعوداً عبر الفروض الخمسة مع عرض التواريخ الحقيقية ومواقيت الصلاة الفلكية، مع منع تسجيل أي يوم لم يأتِ أو فرض لم يحن وقته بعد.
-- **المصحف الشريف بتصميم المصحف المدني (15 سطراً):** عرض بملء الشاشة على ورق المصحف الكريمي الدافئ بخط `Scheherazade New` العثماني الواضح، وتمرير أفقي يميناً ويساراً عبر الـ 604 صفحة، مع **احتساب النقاط تلقائياً** (+15 نقطة لكل صفحة و+40 نقطة عند إتمام الورد اليومي) وإظهار أدوات التحكم والفهرس باللمس.
+- **المصحف الشريف بتصميم المصحف المدني (15 سطراً):** عرض بملء الشاشة لصفحات مصحف المدينة النبوية عالية الدقة (مجمع الملك فهد) على ورق كريمي دافئ ووضع ليلي مريح، مع تمرير أفقي يميناً ويساراً عبر الـ 604 صفحة وتخزين محلي للقراءة دون إنترنت، و**احتساب النقاط تلقائياً** (+15 نقطة لكل صفحة و+40 نقطة عند إتمام الورد اليومي) وفهرس سريع للسور والأجزاء وأرقام الصفحات.
 - **كروت الأذكار والأدعية (حصن المسلم):** جلب كامل أذكار حصن المسلم وتخزينها محلياً للعمل دون اتصال، مع عرضها في كروت تفاعلية قابلة للتمرير وحلقة تسبيح دائرية ونقاط ومكافآت.
 - **هوية رسمية بالوضعين الفاتح والداكن:** خط `Baloo Bhaijaan 2` العربي، وأيقونات من `MaterialCommunityIcons`، وشريط تنقل أصلي للآيفون (`NativeTabs` بـ SF Symbols)، وإشعارات نقاط بنمط الجزيرة العائمة، وتحكم مستقل في الأصوات والاهتزاز.
 
@@ -67,12 +67,12 @@ npx expo start
 
 > *O Allah, make this project a pure ongoing charity (**Sadaqah Jariyah**) dedicated for the sake of Your noble countenance, on behalf of the developer and their parents. Forgive them, have mercy upon them, and bless everyone who uses, shares, or contributes to it.*
 
-**Zad (زاد)** is completely **free, ad-free, and Open Source** under the **MIT License**, dedicated as a **Sadaqah Jariyah** for the developer and their parents. Everyone is welcome to use, fork, improve, and share it for the benefit of the community.
+**Zad (زاد)** is completely **free, ad-free, and Open Source** under the **MIT License**, dedicated as a **Sadaqah Jariyah** for the developer and their parents, developed by **[olovix.com](https://olovix.com)**. Everyone is welcome to use, fork, improve, and share it for the benefit of the community.
 
 ## Key Features
 
 - **Upward Daily Prayer Map (Real Dates & Time Locks):** An upward journey path climbing from Fajr through Dhuhr, Asr, Maghrib, and Isha for each calendar date. Astronomical prayer time calculations prevent logging future days or prayers whose Adhan time has not yet arrived, while rewarding completed prayers and daily streaks with points and dignified Arabic encouragement.
-- **Authentic 15-Line Madani Mushaf & Daily Wird:** Full-screen distraction-free Madani Mushaf pages rendered on warm parchment (`#FAF6EA` light / `#091512` dark) with `Scheherazade New` Uthmani calligraphy, right-to-left horizontal swiping across all 604 pages, tap-to-reveal reading controls (Surah/Juz index & Daily Wird goal), offline page caching, and **automatic point rewards** (`+15` per page, `+40` Daily Wird bonus).
+- **Authentic 15-Line Madani Mushaf & Daily Wird:** Full-screen distraction-free HD King Fahd Complex Madani Mushaf pages rendered on warm parchment (`#FAF6EA` light / `#081411` dark), right-to-left horizontal swiping across all 604 pages, tap-to-reveal reading controls (Surah/Juz/Page index & Daily Wird goal), offline disk caching & prefetching, and **automatic point rewards** (`+15` per page, `+40` Daily Wird bonus).
 - **Interactive Hisn Al-Muslim Adhkar Cards:** Fetches the complete Hisn Al-Muslim collection with offline caching, presented as a 2-column category grid and horizontally swipeable Dua cards with a circular Tasbih progress ring and unified points.
 - **Banner-Matched Light & Dark Design + Native iOS Navigation:** Styled in Andalusian Emerald & Antique Gold with `Baloo Bhaijaan 2`, `MaterialCommunityIcons`, Dynamic Island-style points notices, independent Sound & Haptics controls, manual Light/Dark/System switching, and **native iOS `NativeTabs`** (`UITabBarController` with SF Symbols).
 
@@ -118,6 +118,7 @@ Contributions from developers and designers are warmly welcomed:
 3. Ensure `npx tsc --noEmit` and `npx expo lint` pass cleanly.
 4. Open a Pull Request describing your changes.
 
-## License
+## License & Developer
 
-This project is open source and licensed under the [MIT License](./LICENSE).
+This project is open source, free, and ad-free under the [MIT License](./LICENSE).
+Developed by **[olovix.com](https://olovix.com)** as a Sadaqah Jariyah for the developer and their parents.

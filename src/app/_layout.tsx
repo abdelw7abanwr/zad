@@ -56,6 +56,11 @@ export default function RootLayout() {
             }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="terms" options={{ animation: 'slide_from_left' }} />
+            <Stack.Screen
+              name="usage-policy"
+              options={{ animation: 'slide_from_left' }}
+            />
           </Stack>
           <DynamicIslandNotice />
         </ThemeProvider>
