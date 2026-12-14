@@ -27,26 +27,26 @@ interface CandyBurstOverlayProps {
 }
 
 const PARTICLE_COLORS = [
-  '#D4AF63',
+  '#DEC074',
   '#0B4639',
   '#2FA889',
-  '#DEC074',
-  '#9A752E',
+  '#E8C66D',
+  '#B8923E',
   '#19705C',
 ];
 
-const PARTICLES = Array.from({ length: 14 }, (_, index) => {
-  const angle = (index / 14) * Math.PI * 2;
-  const distance = 86 + (index % 3) * 32;
-  const size = index % 2 === 0 ? 12 : 8;
+const PARTICLES = Array.from({ length: 18 }, (_, index) => {
+  const angle = (index / 18) * Math.PI * 2;
+  const distance = 92 + (index % 4) * 28;
+  const size = index % 3 === 0 ? 13 : index % 2 === 0 ? 10 : 7;
   return {
     id: index,
     dx: Math.cos(angle) * distance,
-    dy: Math.sin(angle) * distance - 18,
+    dy: Math.sin(angle) * distance - 24,
     color: PARTICLE_COLORS[index % PARTICLE_COLORS.length],
     size,
-    isStar: index % 2 === 0,
-    delay: (index % 3) * 30,
+    shape: index % 3 === 0 ? 'star' : index % 3 === 1 ? 'diamond' : 'dot',
+    delay: (index % 4) * 26,
   };
 });
 
@@ -67,16 +67,16 @@ function BurstParticle({
     progress.set(
       withDelay(
         particle.delay,
-        withTiming(1, { duration: 920, easing: Easing.out(Easing.cubic) })
+        withTiming(1, { duration: 960, easing: Easing.out(Easing.cubic) })
       )
     );
     opacity.set(
       withDelay(
         particle.delay,
         withSequence(
-          withTiming(1, { duration: 100 }),
-          withTiming(0.95, { duration: 480 }),
-          withTiming(0, { duration: 340 })
+          withTiming(1, { duration: 90 }),
+          withTiming(0.95, { duration: 500 }),
+          withTiming(0, { duration: 370 })
         )
       )
     );
@@ -84,22 +84,32 @@ function BurstParticle({
 
   const animStyle = useAnimatedStyle(() => {
     const p = progress.value;
-    const gravity = p * p * 54;
+    const gravity = p * p * 58;
     return {
       opacity: opacity.value,
       transform: [
         { translateX: particle.dx * p },
         { translateY: particle.dy * p + gravity },
-        { scale: 0.45 + Math.sin(p * Math.PI) * 0.7 },
-        { rotate: `${p * 180}deg` },
+        { scale: 0.4 + Math.sin(p * Math.PI) * 0.78 },
+        { rotate: `${p * 220}deg` },
       ],
     };
   });
 
   return (
     <Animated.View style={[styles.particle, animStyle]}>
-      {particle.isStar ? (
+      {particle.shape === 'star' ? (
         <Ionicons name="star" size={particle.size + 3} color={particle.color} />
+      ) : particle.shape === 'diamond' ? (
+        <View
+          style={{
+            width: particle.size,
+            height: particle.size,
+            borderRadius: 2,
+            backgroundColor: particle.color,
+            transform: [{ rotate: '45deg' }],
+          }}
+        />
       ) : (
         <View
           style={{
@@ -117,47 +127,81 @@ function BurstParticle({
 export function CandyBurstOverlay({ event }: CandyBurstOverlayProps) {
   const { theme } = useAppTheme();
 
-  const ringScale = useSharedValue(0.3);
-  const ringOpacity = useSharedValue(0);
+  const ring1Scale = useSharedValue(0.3);
+  const ring1Opacity = useSharedValue(0);
+  const ring2Scale = useSharedValue(0.3);
+  const ring2Opacity = useSharedValue(0);
   const stampScale = useSharedValue(0.3);
-  const stampTranslateY = useSharedValue(20);
+  const stampTranslateY = useSharedValue(22);
   const stampOpacity = useSharedValue(0);
 
   useEffect(() => {
     if (!event) return;
 
-    ringScale.set(0.3);
-    ringOpacity.set(0.75);
-    ringScale.set(
-      withTiming(2.3, { duration: 640, easing: Easing.out(Easing.quad) })
+    ring1Scale.set(0.3);
+    ring1Opacity.set(0.8);
+    ring1Scale.set(
+      withTiming(2.45, { duration: 640, easing: Easing.out(Easing.quad) })
     );
-    ringOpacity.set(withTiming(0, { duration: 640 }));
+    ring1Opacity.set(withTiming(0, { duration: 640 }));
 
-    stampScale.set(0.35);
+    ring2Scale.set(0.3);
+    ring2Opacity.set(0);
+    ring2Scale.set(
+      withDelay(
+        110,
+        withTiming(2.85, { duration: 720, easing: Easing.out(Easing.quad) })
+      )
+    );
+    ring2Opacity.set(
+      withDelay(
+        110,
+        withSequence(
+          withTiming(0.55, { duration: 60 }),
+          withTiming(0, { duration: 660 })
+        )
+      )
+    );
+
+    stampScale.set(0.32);
     stampTranslateY.set(24);
     stampOpacity.set(0);
 
     stampOpacity.set(
       withSequence(
-        withTiming(1, { duration: 140 }),
-        withTiming(1, { duration: 960 }),
+        withTiming(1, { duration: 130 }),
+        withTiming(1, { duration: 980 }),
         withTiming(0, { duration: 340 })
       )
     );
     stampScale.set(
       withSequence(
-        withSpring(1.12, { damping: 10, stiffness: 220 }),
+        withSpring(1.16, { damping: 9, stiffness: 240 }),
         withSpring(1, { damping: 12, stiffness: 180 })
       )
     );
     stampTranslateY.set(
-      withTiming(-46, { duration: 1440, easing: Easing.out(Easing.cubic) })
+      withTiming(-52, { duration: 1450, easing: Easing.out(Easing.cubic) })
     );
-  }, [event, ringOpacity, ringScale, stampOpacity, stampScale, stampTranslateY]);
+  }, [
+    event,
+    ring1Opacity,
+    ring1Scale,
+    ring2Opacity,
+    ring2Scale,
+    stampOpacity,
+    stampScale,
+    stampTranslateY,
+  ]);
 
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: ringOpacity.value,
-    transform: [{ scale: ringScale.value }],
+  const ring1Style = useAnimatedStyle(() => ({
+    opacity: ring1Opacity.value,
+    transform: [{ scale: ring1Scale.value }],
+  }));
+
+  const ring2Style = useAnimatedStyle(() => ({
+    opacity: ring2Opacity.value,
+    transform: [{ scale: ring2Scale.value }],
   }));
 
   const stampStyle = useAnimatedStyle(() => ({
@@ -177,7 +221,14 @@ export function CandyBurstOverlay({ event }: CandyBurstOverlayProps) {
           style={[
             styles.shockwaveRing,
             { borderColor: theme.gold },
-            ringStyle,
+            ring1Style,
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.shockwaveRing,
+            { borderColor: theme.primary },
+            ring2Style,
           ]}
         />
 
@@ -230,9 +281,9 @@ const styles = StyleSheet.create({
   },
   shockwaveRing: {
     position: 'absolute',
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     borderWidth: 2.5,
   },
   particle: {

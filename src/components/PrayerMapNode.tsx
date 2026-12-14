@@ -2,8 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -14,7 +17,7 @@ import { PrayerGlyph3D } from '@/components/Icons3D';
 import { AppFonts } from '@/constants/fonts';
 import { Radius } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { PrayerMeta } from '@/types/zad';
+import { PrayerKey, PrayerMeta } from '@/types/zad';
 
 export type NodeLockState = 'none' | 'future_prayer' | 'future_day';
 
@@ -22,15 +25,76 @@ interface PrayerMapNodeProps {
   prayer: PrayerMeta;
   timeLabelAr: string;
   completed: boolean;
+  isCurrentFocus?: boolean;
   lockState: NodeLockState;
   labelSide: 'left' | 'right';
   onPress: () => void;
+}
+
+const PRAYER_PALETTES: Record<
+  PrayerKey,
+  { surface: string; sheen: string; ledge: string }
+> = {
+  fajr: { surface: '#146658', sheen: 'rgba(130, 232, 212, 0.22)', ledge: '#072A24' },
+  dhuhr: { surface: '#0B4639', sheen: 'rgba(120, 224, 194, 0.22)', ledge: '#06261F' },
+  asr: { surface: '#155D4D', sheen: 'rgba(235, 206, 134, 0.22)', ledge: '#072720' },
+  maghrib: { surface: '#9B6B28', sheen: 'rgba(255, 226, 160, 0.26)', ledge: '#4E310D' },
+  isha: { surface: '#0F434B', sheen: 'rgba(146, 218, 228, 0.2)', ledge: '#051A1E' },
+};
+
+const COMPLETED_SURFACE = '#0D5545';
+const COMPLETED_SHEEN = 'rgba(244, 216, 136, 0.24)';
+const COMPLETED_LEDGE = '#06271F';
+
+function AnimatedStar({
+  size,
+  color,
+  delay,
+  completed,
+  offsetY = 0,
+}: {
+  size: number;
+  color: string;
+  delay: number;
+  completed: boolean;
+  offsetY?: number;
+}) {
+  const starScale = useSharedValue(completed ? 1 : 0);
+
+  useEffect(() => {
+    if (completed) {
+      starScale.set(0);
+      starScale.set(
+        withDelay(
+          delay,
+          withSequence(
+            withSpring(1.32, { damping: 7, stiffness: 260 }),
+            withSpring(1, { damping: 11, stiffness: 200 })
+          )
+        )
+      );
+    } else {
+      starScale.set(0);
+    }
+  }, [completed, delay, starScale]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: offsetY }, { scale: starScale.value }],
+    opacity: starScale.value,
+  }));
+
+  return (
+    <Animated.View style={animStyle}>
+      <Ionicons name="star" size={size} color={color} />
+    </Animated.View>
+  );
 }
 
 export function PrayerMapNode({
   prayer,
   timeLabelAr,
   completed,
+  isCurrentFocus = false,
   lockState,
   labelSide,
   onPress,
@@ -39,32 +103,88 @@ export function PrayerMapNode({
 
   const isLocked = lockState !== 'none';
   const scale = useSharedValue(1);
+  const pressDepth = useSharedValue(0);
   const shakeX = useSharedValue(0);
+  const floatY = useSharedValue(0);
+  const pulseProgress = useSharedValue(0);
+
+  // Subtle living beacon on the current actionable prayer
+  useEffect(() => {
+    if (isCurrentFocus && !completed && !isLocked) {
+      floatY.set(
+        withRepeat(
+          withSequence(
+            withTiming(-4, { duration: 1350, easing: Easing.inOut(Easing.sin) }),
+            withTiming(2, { duration: 1350, easing: Easing.inOut(Easing.sin) })
+          ),
+          -1,
+          true
+        )
+      );
+      pulseProgress.set(0);
+      pulseProgress.set(
+        withRepeat(
+          withTiming(1, { duration: 1900, easing: Easing.out(Easing.cubic) }),
+          -1,
+          false
+        )
+      );
+    } else {
+      floatY.set(withTiming(0, { duration: 240 }));
+      pulseProgress.set(0);
+    }
+  }, [isCurrentFocus, completed, isLocked, floatY, pulseProgress]);
 
   useEffect(() => {
     if (completed) {
       scale.set(
         withSequence(
-          withSpring(1.16, { damping: 9, stiffness: 240 }),
-          withSpring(1, { damping: 12, stiffness: 180 })
+          withSpring(1.18, { damping: 8, stiffness: 250 }),
+          withSpring(1, { damping: 11, stiffness: 180 })
         )
       );
     }
   }, [completed, scale]);
 
   const orbAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shakeX.value }, { scale: scale.value }],
+    transform: [
+      { translateX: shakeX.value },
+      { translateY: floatY.value },
+      { scale: scale.value },
+    ],
   }));
+
+  const capPressStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: pressDepth.value }],
+  }));
+
+  const haloRingStyle = useAnimatedStyle(() => {
+    const p = pulseProgress.value;
+    return {
+      opacity: isCurrentFocus && !completed && !isLocked ? (1 - p) * 0.55 : 0,
+      transform: [{ scale: 0.92 + p * 0.62 }],
+    };
+  });
+
+  const handlePressIn = () => {
+    if (!isLocked) {
+      pressDepth.set(withTiming(3.5, { duration: 75 }));
+    }
+  };
+
+  const handlePressOut = () => {
+    pressDepth.set(withSpring(0, { damping: 12, stiffness: 280 }));
+  };
 
   const handlePress = () => {
     if (isLocked) {
       shakeX.set(
         withSequence(
-          withTiming(-6, { duration: 50 }),
-          withTiming(6, { duration: 50 }),
-          withTiming(-4, { duration: 45 }),
-          withTiming(4, { duration: 45 }),
-          withTiming(0, { duration: 45 })
+          withTiming(-7, { duration: 48 }),
+          withTiming(7, { duration: 48 }),
+          withTiming(-5, { duration: 44 }),
+          withTiming(5, { duration: 44 }),
+          withTiming(0, { duration: 44 })
         )
       );
       onPress();
@@ -73,8 +193,8 @@ export function PrayerMapNode({
 
     scale.set(
       withSequence(
-        withTiming(0.88, { duration: 65 }),
-        withSpring(1.1, { damping: 9, stiffness: 240 }),
+        withTiming(0.88, { duration: 60 }),
+        withSpring(1.12, { damping: 8, stiffness: 260 }),
         withSpring(1, { damping: 12 })
       )
     );
@@ -90,12 +210,32 @@ export function PrayerMapNode({
           ? 'completed'
           : 'available';
 
-  const orbBg = isLocked ? theme.surfaceMuted : theme.primary;
-  const orbBorder = isLocked
+  const palette = PRAYER_PALETTES[prayer.key];
+  const orbSurface = isLocked
+    ? theme.surfaceMuted
+    : completed
+      ? COMPLETED_SURFACE
+      : palette.surface;
+
+  const sheenColor = isLocked
+    ? 'rgba(255, 255, 255, 0.14)'
+    : completed
+      ? COMPLETED_SHEEN
+      : palette.sheen;
+
+  const ledgeColor = isLocked
+    ? theme.border
+    : completed
+      ? COMPLETED_LEDGE
+      : palette.ledge;
+
+  const ringBorderColor = isLocked
     ? theme.borderStrong
     : completed
       ? theme.gold
-      : theme.gold;
+      : isCurrentFocus
+        ? '#F3D785'
+        : theme.gold;
 
   const statusText = completed
     ? 'مكتملة'
@@ -103,29 +243,54 @@ export function PrayerMapNode({
       ? 'لم يحن وقتها'
       : lockState === 'future_day'
         ? 'يوم قادم'
-        : `+${prayer.points} نقطة`;
+        : isCurrentFocus
+          ? `متاحة الآن • +${prayer.points}`
+          : `+${prayer.points} نقطة`;
 
   return (
     <View style={styles.wrapper}>
+      {/* Active Prayer Floating Callout Tag */}
+      {isCurrentFocus && !completed && !isLocked ? (
+        <View
+          style={[
+            styles.nowBadge,
+            {
+              backgroundColor: theme.gold,
+              borderColor: theme.surface,
+            },
+          ]}>
+          <Text style={styles.nowBadgeText}>الآن</Text>
+        </View>
+      ) : null}
+
+      {/* Staggered Golden Stars on Completion */}
       {completed ? (
         <View style={styles.starsRow}>
-          <Ionicons
-            name="star"
-            size={11}
+          <AnimatedStar
+            size={12}
             color={theme.gold}
-            style={styles.starLeft}
+            delay={40}
+            completed={completed}
+            offsetY={2}
           />
-          <Ionicons name="star" size={14} color={theme.gold} />
-          <Ionicons
-            name="star"
-            size={11}
+          <AnimatedStar
+            size={16}
             color={theme.gold}
-            style={styles.starRight}
+            delay={120}
+            completed={completed}
+          />
+          <AnimatedStar
+            size={12}
+            color={theme.gold}
+            delay={200}
+            completed={completed}
+            offsetY={2}
           />
         </View>
       ) : null}
 
       <View style={styles.nodeRow}>
+        {/* Side Label Card */}
         <View
           style={[
             styles.labelAnchor,
@@ -136,8 +301,14 @@ export function PrayerMapNode({
             radius={Radius.md}
             style={[
               styles.labelCard,
-              completed && { borderColor: theme.gold },
-              isLocked && { opacity: 0.78 },
+              completed && { borderColor: theme.gold, borderWidth: 1.2 },
+              isCurrentFocus &&
+                !completed &&
+                !isLocked && {
+                  borderColor: theme.primary,
+                  borderWidth: 1.5,
+                },
+              isLocked && { opacity: 0.74 },
             ]}>
             <Text style={[styles.prayerName, { color: theme.textPrimary }]}>
               {prayer.nameAr}
@@ -155,43 +326,63 @@ export function PrayerMapNode({
                       ? theme.textMuted
                       : theme.gold,
                 },
-              ]}>
+              ]}
+              numberOfLines={1}>
               {statusText}
             </Text>
           </GlassSurface>
         </View>
 
+        {/* Interactive 3D Medallion Node */}
         <Pressable
           onPress={handlePress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
           accessibilityRole="button"
           accessibilityLabel={`صلاة ${prayer.nameAr} الساعة ${timeLabelAr} ${statusText}`}>
           <Animated.View style={[styles.orbContainer, orbAnimStyle]}>
+            {/* Pulsing Radar Halo for Active Focus Prayer */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.pulseHalo,
+                { borderColor: theme.gold, backgroundColor: theme.goldSoft },
+                haloRingStyle,
+              ]}
+            />
+
+            {/* 3D Pedestal Base */}
             <View
               style={[
                 styles.medallionDepth,
                 {
-                  backgroundColor: isLocked
-                    ? theme.border
-                    : theme.isDark
-                      ? '#05221C'
-                      : '#062C23',
+                  backgroundColor: ledgeColor,
                 },
               ]}>
-              <View
-                style={[
-                  styles.outerRing,
-                  {
-                    backgroundColor: orbBg,
-                    borderColor: orbBorder,
-                  },
-                ]}>
-                <View pointerEvents="none" style={styles.topSpecular} />
-                <PrayerGlyph3D
-                  prayerKey={prayer.key}
-                  state={glyphState}
-                  size={30}
-                />
-              </View>
+              <Animated.View style={[styles.capWrap, capPressStyle]}>
+                <View
+                  style={[
+                    styles.outerRing,
+                    {
+                      backgroundColor: orbSurface,
+                      borderColor: ringBorderColor,
+                      borderWidth: isCurrentFocus && !completed ? 2.6 : 2,
+                    },
+                  ]}>
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.topSpecular,
+                      { backgroundColor: sheenColor },
+                    ]}
+                  />
+                  <PrayerGlyph3D
+                    prayerKey={prayer.key}
+                    state={glyphState}
+                    size={30}
+                  />
+                </View>
+              </Animated.View>
             </View>
           </Animated.View>
         </Pressable>
@@ -205,19 +396,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  nowBadge: {
+    position: 'absolute',
+    top: -22,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
+    borderWidth: 1.5,
+    zIndex: 8,
+  },
+  nowBadgeText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
   starsRow: {
     position: 'absolute',
-    top: -17,
+    top: -19,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 2,
-    zIndex: 5,
-  },
-  starLeft: {
-    transform: [{ translateY: 2 }],
-  },
-  starRight: {
-    transform: [{ translateY: 2 }],
+    zIndex: 6,
   },
   nodeRow: {
     alignItems: 'center',
@@ -225,7 +424,7 @@ const styles = StyleSheet.create({
   },
   labelAnchor: {
     position: 'absolute',
-    width: 124,
+    width: 132,
     zIndex: 4,
   },
   labelLeft: {
@@ -252,38 +451,48 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontFamily: AppFonts.semiBold,
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
   },
   orbContainer: {
-    width: 74,
-    height: 76,
+    width: 76,
+    height: 78,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pulseHalo: {
+    position: 'absolute',
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
+  },
   medallionDepth: {
-    width: 72,
-    height: 75,
-    borderRadius: 36,
-    paddingBottom: 4,
+    width: 74,
+    height: 78,
+    borderRadius: 37,
+    paddingBottom: 5,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
+  capWrap: {
+    width: 74,
+    height: 73,
+  },
   outerRing: {
-    width: 72,
-    height: 71,
-    borderRadius: 36,
-    borderWidth: 2,
+    width: 74,
+    height: 73,
+    borderRadius: 37,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   topSpecular: {
     position: 'absolute',
-    top: 3,
-    width: 40,
-    height: 12,
+    top: 4,
+    width: 42,
+    height: 13,
     borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
   },
 });
