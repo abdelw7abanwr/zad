@@ -630,6 +630,39 @@ export default function ProfileScreen() {
                   خَالِصاً لِوَجْهِكَ الْكَرِيمِ، وَبَارِكْ فِي كُلِّ مَنِ انْتَفَعَ
                   بِهِ أَوْ نَشَرَهُ.
                 </Text>
+
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="دعم المطور لاستمرار التطبيق مجاناً"
+                  onPress={() => {
+                    playSound('tap');
+                    void Linking.openURL(
+                      'https://donate.stripe.com/5kQ8wRgOZgF90lc4DwfAc00'
+                    ).catch(() => {});
+                  }}
+                  style={({ pressed }) => [
+                    styles.supportButton,
+                    {
+                      backgroundColor: theme.goldSoft,
+                      borderColor: theme.gold,
+                      opacity: pressed ? 0.84 : 1,
+                    },
+                  ]}>
+                  <MaterialCommunityIcons
+                    name="hand-heart-outline"
+                    size={19}
+                    color={theme.gold}
+                  />
+                  <Text
+                    style={[styles.supportButtonText, { color: theme.gold }]}>
+                    ادعم المطور
+                  </Text>
+                  <Ionicons
+                    name="open-outline"
+                    size={15}
+                    color={theme.gold}
+                  />
+                </Pressable>
               </GlassSurface>
 
               {/* Open Source, Free, Ad-Free & Developer Credit Footer */}
@@ -1011,6 +1044,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 22,
     textAlign: 'center',
+  },
+  supportButton: {
+    marginTop: Spacing.sm,
+    width: '100%',
+    minHeight: 46,
+    borderRadius: Radius.md,
+    borderWidth: 1.2,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+  },
+  supportButtonText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
   },
   creditsFooter: {
     alignItems: 'center',
