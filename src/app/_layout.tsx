@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DynamicIslandNotice } from '@/components/DynamicIslandNotice';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useZadStore } from '@/store/useZadStore';
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" />
             <Stack.Screen name="(tabs)" />
           </Stack>
+          <DynamicIslandNotice />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

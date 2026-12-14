@@ -10,8 +10,6 @@ import {
   View,
 } from 'react-native';
 import Animated, {
-  FadeInUp,
-  FadeOutUp,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -62,12 +60,6 @@ function buildSmoothCurvePath(points: { x: number; y: number }[]): string {
   return d;
 }
 
-interface ToastState {
-  variant: 'encouragement' | 'locked';
-  title: string;
-  body: string;
-}
-
 export default function PrayerMapScreen() {
   const { theme, isDark, toggleLightDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
@@ -80,10 +72,10 @@ export default function PrayerMapScreen() {
   const claimedChests = useZadStore((state) => state.claimedChests);
   const totalPoints = useZadStore((state) => state.totalPoints);
   const togglePrayer = useZadStore((state) => state.togglePrayer);
+  const showIslandNotice = useZadStore((state) => state.showIslandNotice);
 
   const [now, setNow] = useState(() => new Date());
   const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
   const [completedDayModal, setCompletedDayModal] = useState<{
     dateLabel: string;
     bonusPoints: number;
@@ -91,7 +83,6 @@ export default function PrayerMapScreen() {
 
   const listRef = useRef<ComponentRef<typeof FlatList<string>>>(null);
   const hasAutoScrolledRef = useRef(false);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointsScale = useSharedValue(1);
 
   useEffect(() => {
@@ -105,14 +96,6 @@ export default function PrayerMapScreen() {
       setNow(new Date());
     }, 30000);
     return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
   }, []);
 
   const todayIso = useMemo(() => toLocalIsoDate(now), [now]);
@@ -144,16 +127,6 @@ export default function PrayerMapScreen() {
     transform: [{ scale: pointsScale.value }],
   }));
 
-  const showToast = (nextToast: ToastState, durationMs = 4000) => {
-    setToast(nextToast);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, durationMs);
-  };
-
   const triggerPointsBounce = () => {
     pointsScale.set(
       withSequence(
@@ -168,17 +141,14 @@ export default function PrayerMapScreen() {
 
     if (result.status === 'blocked') {
       playSound('locked');
-      showToast(
-        {
-          variant: 'locked',
-          title:
-            result.reason === 'future_day'
-              ? 'يوم لم يأتِ بعد'
-              : 'لم يحن وقت الصلاة بعد',
-          body: result.messageAr,
-        },
-        3600
-      );
+      showIslandNotice({
+        variant: 'locked',
+        title:
+          result.reason === 'future_day'
+            ? 'يوم لم يأتِ بعد'
+            : 'لم يحن وقت الصلاة بعد',
+        body: result.messageAr,
+      });
       return;
     }
 
@@ -196,21 +166,21 @@ export default function PrayerMapScreen() {
       playSound('prayer');
     }
 
+    const totalAwarded = payload.pointsEarned + payload.bonusEarned;
+
     setBurstEvent((prev) => ({
       id: (prev?.id ?? 0) + 1,
-      points: payload.pointsEarned + payload.bonusEarned,
+      points: totalAwarded,
       comboWord: payload.comboWord,
       accentColor: theme.primary,
     }));
 
-    showToast(
-      {
-        variant: 'encouragement',
-        title: payload.comboWord,
-        body: payload.encouragement,
-      },
-      4200
-    );
+    showIslandNotice({
+      variant: payload.dayCompleted ? 'bonus' : 'points',
+      points: totalAwarded,
+      title: payload.comboWord,
+      body: payload.encouragement,
+    });
 
     if (payload.dayCompleted) {
       const header = formatDayHeaderAr(dateIso, todayIso);
@@ -546,61 +516,6 @@ export default function PrayerMapScreen() {
             </View>
           </View>
         </View>
-
-        {/* Formal Notification Toast */}
-        {toast ? (
-          <Animated.View
-            entering={FadeInUp.duration(220)}
-            exiting={FadeOutUp.duration(180)}
-            style={styles.toastWrap}>
-            <Pressable
-              onPress={() => {
-                playSound('tap');
-                setToast(null);
-              }}>
-              <GlassSurface
-                variant="glass"
-                intensity="strong"
-                radius={Radius.lg}
-                style={[
-                  styles.toastCard,
-                  {
-                    borderColor:
-                      toast.variant === 'locked' ? theme.gold : theme.primary,
-                  },
-                ]}>
-                <View style={styles.toastTextWrap}>
-                  <Text
-                    style={[
-                      styles.toastTitle,
-                      {
-                        color:
-                          toast.variant === 'locked'
-                            ? theme.gold
-                            : theme.primary,
-                      },
-                    ]}>
-                    {toast.title}
-                  </Text>
-                  <Text style={[styles.toastBody, { color: theme.textPrimary }]}>
-                    {toast.body}
-                  </Text>
-                </View>
-                <Ionicons
-                  name={
-                    toast.variant === 'locked'
-                      ? 'time-outline'
-                      : 'checkmark-circle-outline'
-                  }
-                  size={22}
-                  color={
-                    toast.variant === 'locked' ? theme.gold : theme.primary
-                  }
-                />
-              </GlassSurface>
-            </Pressable>
-          </Animated.View>
-        ) : null}
 
         {/* Virtualized Upward Prayer Road */}
         <FlatList

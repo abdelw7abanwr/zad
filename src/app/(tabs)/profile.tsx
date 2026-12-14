@@ -67,7 +67,11 @@ export default function ProfileScreen() {
   const currentStreak = useZadStore((state) => state.currentStreak);
   const completedByDate = useZadStore((state) => state.completedByDate);
   const soundEnabled = useZadStore((state) => state.soundEnabled);
+  const hapticsEnabled = useZadStore((state) => state.hapticsEnabled);
   const setSoundPreference = useZadStore((state) => state.setSoundPreference);
+  const setHapticsPreference = useZadStore(
+    (state) => state.setHapticsPreference
+  );
 
   const [now, setNow] = useState(() => new Date());
 
@@ -97,6 +101,13 @@ export default function ProfileScreen() {
 
   const handleToggleSound = async (next: boolean) => {
     await setSoundPreference(next);
+    if (next) {
+      playSound('tap');
+    }
+  };
+
+  const handleToggleHaptics = async (next: boolean) => {
+    await setHapticsPreference(next);
     if (next) {
       playSound('tap');
     }
@@ -423,6 +434,38 @@ export default function ProfileScreen() {
                         { color: theme.textSecondary },
                       ]}>
                       أصوات هادئة عند التنقل وإتمام الصلوات والأذكار
+                    </Text>
+                  </View>
+                </View>
+
+                <View
+                  style={[styles.divider, { backgroundColor: theme.border }]}
+                />
+
+                <View style={styles.settingRow}>
+                  <Switch
+                    value={hapticsEnabled}
+                    onValueChange={(v) => void handleToggleHaptics(v)}
+                    trackColor={{
+                      false: theme.borderStrong,
+                      true: theme.primary,
+                    }}
+                    thumbColor="#FFFFFF"
+                  />
+                  <View style={styles.settingTextCol}>
+                    <Text
+                      style={[
+                        styles.settingTitle,
+                        { color: theme.textPrimary },
+                      ]}>
+                      الاهتزاز التفاعلي
+                    </Text>
+                    <Text
+                      style={[
+                        styles.settingSub,
+                        { color: theme.textSecondary },
+                      ]}>
+                      تشغيل أو إيقاف الاهتزاز عند الضغط وإتمام العبادات
                     </Text>
                   </View>
                 </View>

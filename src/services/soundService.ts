@@ -20,6 +20,7 @@ const SOUND_ASSETS: Record<SoundEffectName, number> = {
 };
 
 let isSoundGloballyEnabled = true;
+let isHapticsGloballyEnabled = true;
 let audioModeConfigured = false;
 const nativePlayers: Partial<Record<SoundEffectName, AudioPlayer>> = {};
 
@@ -28,6 +29,10 @@ let webAudioCtx: AudioContext | null = null;
 
 export function setSoundEnabled(enabled: boolean) {
   isSoundGloballyEnabled = enabled;
+}
+
+export function setHapticsEnabled(enabled: boolean) {
+  isHapticsGloballyEnabled = enabled;
 }
 
 function getWebAudioContext(): AudioContext | null {
@@ -110,9 +115,12 @@ function playWebSound(name: SoundEffectName) {
 }
 
 function triggerHaptic(name: SoundEffectName) {
-  if (Platform.OS === 'web') return;
+  if (Platform.OS === 'web' || !isHapticsGloballyEnabled) return;
   try {
     switch (name) {
+      case 'tap':
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        break;
       case 'tab':
         void Haptics.selectionAsync();
         break;

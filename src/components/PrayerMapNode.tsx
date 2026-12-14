@@ -173,8 +173,8 @@ export function PrayerMapNode({
                   backgroundColor: isLocked
                     ? theme.border
                     : theme.isDark
-                      ? '#102413'
-                      : '#274919',
+                      ? '#05221C'
+                      : '#062C23',
                 },
               ]}>
               <View

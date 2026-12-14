@@ -30,8 +30,8 @@ export function RankBadge3D({
   const styleMap = {
     bronze: { bg: '#EFE3D5', border: '#B67B47', icon: '#8C5828', glyph: 'medal' as const },
     silver: { bg: '#E8EEF0', border: '#8FA0A6', icon: '#52636B', glyph: 'shield-star' as const },
-    emerald: { bg: '#E1F0DC', border: '#3E6F29', icon: '#3E6F29', glyph: 'shield-star' as const },
-    gold: { bg: '#FAF0D2', border: '#C99522', icon: '#B5841B', glyph: 'crown' as const },
+    emerald: { bg: '#DCF0EA', border: '#0B4639', icon: '#0B4639', glyph: 'shield-star' as const },
+    gold: { bg: '#FBF2DB', border: '#C89F49', icon: '#B8923E', glyph: 'crown' as const },
   }[tier];
 
   return (
@@ -90,7 +90,7 @@ export function MushafIcon3D({ size = 28 }: SizeProps) {
     <MaterialCommunityIcons
       name="book-open-page-variant"
       size={size}
-      color="#3E6F29"
+      color="#0B4639"
     />
   );
 }
@@ -101,7 +101,7 @@ export function AdhkarIcon3D({ size = 28 }: SizeProps) {
     <MaterialCommunityIcons
       name="hands-pray"
       size={size}
-      color="#3E6F29"
+      color="#0B4639"
     />
   );
 }

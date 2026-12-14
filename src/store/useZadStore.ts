@@ -17,7 +17,7 @@ import {
   QURAN_WIRD_BONUS,
   TOTAL_QURAN_PAGES,
 } from '@/services/quranService';
-import { setSoundEnabled } from '@/services/soundService';
+import { setHapticsEnabled, setSoundEnabled } from '@/services/soundService';
 import { PrayerKey, TogglePrayerResult, UserProfile } from '@/types/zad';
 import {
   addDaysIso,
@@ -46,6 +46,14 @@ export interface QuranPageCompleteResult {
   encouragement: string;
 }
 
+export interface IslandNotice {
+  id: number;
+  title: string;
+  body: string;
+  points?: number;
+  variant: 'points' | 'bonus' | 'locked';
+}
+
 interface PersistedState {
   profile: UserProfile | null;
   completedByDate: Record<string, PrayerKey[]>;
@@ -59,6 +67,7 @@ interface PersistedState {
   completedWirdDates: string[];
   quranPointsTotal: number;
   soundEnabled: boolean;
+  hapticsEnabled: boolean;
   themePreference: ThemePreference;
 }
 
@@ -69,10 +78,14 @@ interface ZadStore extends PersistedState {
   totalAdhkarCount: number;
   totalQuranPagesCount: number;
   currentStreak: number;
+  islandNotice: IslandNotice | null;
   hydrate: () => Promise<void>;
   saveProfile: (profile: UserProfile) => Promise<void>;
   setSoundPreference: (enabled: boolean) => Promise<void>;
+  setHapticsPreference: (enabled: boolean) => Promise<void>;
   setThemePreference: (pref: ThemePreference) => Promise<void>;
+  showIslandNotice: (notice: Omit<IslandNotice, 'id'>) => void;
+  dismissIslandNotice: () => void;
   setCurrentQuranPage: (page: number) => Promise<void>;
   setDailyWirdGoal: (goal: number) => Promise<void>;
   togglePrayer: (dateIso: string, prayerKey: PrayerKey) => TogglePrayerResult;
@@ -155,6 +168,7 @@ function extractPersisted(state: ZadStore): PersistedState {
     completedWirdDates: state.completedWirdDates,
     quranPointsTotal: state.quranPointsTotal,
     soundEnabled: state.soundEnabled,
+    hapticsEnabled: state.hapticsEnabled,
     themePreference: state.themePreference,
   };
 }
@@ -188,6 +202,7 @@ export const useZadStore = create<ZadStore>((set, get) => ({
   completedWirdDates: [],
   quranPointsTotal: 0,
   soundEnabled: true,
+  hapticsEnabled: true,
   themePreference: 'system',
   isHydrated: false,
   totalPoints: 0,
@@ -195,6 +210,7 @@ export const useZadStore = create<ZadStore>((set, get) => ({
   totalAdhkarCount: 0,
   totalQuranPagesCount: 0,
   currentStreak: 0,
+  islandNotice: null,
 
   hydrate: async () => {
     if (get().isHydrated) return;
@@ -215,6 +231,7 @@ export const useZadStore = create<ZadStore>((set, get) => ({
         const completedWirdDates = parsed.completedWirdDates ?? [];
         const quranPointsTotal = parsed.quranPointsTotal ?? 0;
         const soundEnabled = parsed.soundEnabled ?? true;
+        const hapticsEnabled = parsed.hapticsEnabled ?? true;
         const themePreference: ThemePreference =
           parsed.themePreference === 'light' ||
           parsed.themePreference === 'dark' ||
@@ -222,6 +239,7 @@ export const useZadStore = create<ZadStore>((set, get) => ({
             ? parsed.themePreference
             : 'system';
         setSoundEnabled(soundEnabled);
+        setHapticsEnabled(hapticsEnabled);
 
         set({
           profile: parsed.profile ?? null,
@@ -236,6 +254,7 @@ export const useZadStore = create<ZadStore>((set, get) => ({
           completedWirdDates,
           quranPointsTotal,
           soundEnabled,
+          hapticsEnabled,
           themePreference,
           ...computeStats(
             completedByDate,
@@ -271,6 +290,7 @@ export const useZadStore = create<ZadStore>((set, get) => ({
       // Fall through to defaults
     }
     setSoundEnabled(true);
+    setHapticsEnabled(true);
     set({ isHydrated: true });
   },
 
@@ -292,9 +312,29 @@ export const useZadStore = create<ZadStore>((set, get) => ({
     await persistState(extractPersisted(get()));
   },
 
+  setHapticsPreference: async (enabled: boolean) => {
+    setHapticsEnabled(enabled);
+    set({ hapticsEnabled: enabled });
+    await persistState(extractPersisted(get()));
+  },
+
   setThemePreference: async (pref: ThemePreference) => {
     set({ themePreference: pref });
     await persistState(extractPersisted(get()));
+  },
+
+  showIslandNotice: (notice) => {
+    const prevId = get().islandNotice?.id ?? 0;
+    set({
+      islandNotice: {
+        ...notice,
+        id: prevId + 1,
+      },
+    });
+  },
+
+  dismissIslandNotice: () => {
+    set({ islandNotice: null });
   },
 
   setCurrentQuranPage: async (page: number) => {

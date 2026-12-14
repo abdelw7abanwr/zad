@@ -24,12 +24,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInUp,
-  FadeOut,
-  FadeOutUp,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassSurface } from '@/components/GlassSurface';
@@ -52,11 +47,6 @@ import {
 import { playSound } from '@/services/soundService';
 import { useZadStore } from '@/store/useZadStore';
 import { toLocalIsoDate } from '@/utils/prayerTimes';
-
-interface ToastInfo {
-  title: string;
-  body: string;
-}
 
 const ALL_PAGES = Array.from({ length: TOTAL_QURAN_PAGES }, (_, i) => i + 1);
 const JUZ_ITEMS = JUZ_START_PAGES.map((startPage, idx) => ({
@@ -108,13 +98,13 @@ const MushafPageSlide = memo(function MushafPageSlide({
     };
   }, [pageNumber, retryCount]);
 
-  // Authentic Ayah / Madani Mushaf warm cream paper & olive-sage green palette
-  const paperBg = isDark ? '#121512' : '#FAF5E4';
-  const inkColor = isDark ? '#EEEAD9' : '#121311';
-  const marginAccent = isDark ? '#7EB46E' : '#4A7B3F';
-  const verseBadgeBg = isDark ? '#1E3120' : '#D5E7CE';
-  const verseBadgeBorder = isDark ? '#548048' : '#7BA76C';
-  const surahBandBg = isDark ? '#19261B' : '#EFE9D4';
+  // Harmonized with Banner Royal Emerald & Warm Ivory Parchment
+  const paperBg = isDark ? '#091512' : '#FAF6EA';
+  const inkColor = isDark ? '#F0EFE6' : '#101C18';
+  const marginAccent = isDark ? '#58B598' : '#0B4639';
+  const verseBadgeBg = isDark ? '#122C25' : '#DCECE6';
+  const verseBadgeBorder = isDark ? '#3C856F' : '#6AA392';
+  const surahBandBg = isDark ? '#10241F' : '#EFECE0';
 
   // Responsive calligraphic font size scaled cleanly to screen width & height
   const contentWidth = Math.min(pageWidth - 28, 460);
@@ -308,17 +298,16 @@ export default function QuranScreen() {
   const setCurrentQuranPage = useZadStore((state) => state.setCurrentQuranPage);
   const setDailyWirdGoal = useZadStore((state) => state.setDailyWirdGoal);
   const completeQuranPage = useZadStore((state) => state.completeQuranPage);
+  const showIslandNotice = useZadStore((state) => state.showIslandNotice);
 
   const [controlsVisible, setControlsVisible] = useState(false);
   const [indexModalVisible, setIndexModalVisible] = useState(false);
   const [wirdModalVisible, setWirdModalVisible] = useState(false);
   const [indexTab, setIndexTab] = useState<'surahs' | 'juz'>('surahs');
   const [surahSearch, setSurahSearch] = useState('');
-  const [toast, setToast] = useState<ToastInfo | null>(null);
 
   const pagerRef = useRef<ComponentRef<typeof FlatList<number>>>(null);
   const lastTrackedPageRef = useRef(currentQuranPage);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const todayIso = toLocalIsoDate(new Date());
   const pagesDoneToday = useMemo(
@@ -341,18 +330,6 @@ export default function QuranScreen() {
     prefetchQuranPage(currentQuranPage - 1);
   }, [currentQuranPage]);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
-
-  const showToast = useCallback((info: ToastInfo) => {
-    setToast(info);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
-  }, []);
-
   const awardPageAutomatically = useCallback(
     (pageToCredit: number) => {
       const result = completeQuranPage(todayIso, pageToCredit);
@@ -364,14 +341,16 @@ export default function QuranScreen() {
         playSound('prayer');
       }
 
-      showToast({
+      showIslandNotice({
+        variant: result.wirdCompleted ? 'bonus' : 'points',
+        points: result.pointsEarned + result.bonusEarned,
         title: result.wirdCompleted
-          ? `اكتمل الورد اليومي (+${result.pointsEarned + result.bonusEarned} نقطة)`
-          : `صفحة ${toArabicNumber(pageToCredit)} (+${result.pointsEarned} نقطة)`,
+          ? 'اكتمل الورد اليومي'
+          : `صفحة ${toArabicNumber(pageToCredit)}`,
         body: result.encouragement,
       });
     },
-    [completeQuranPage, showToast, todayIso]
+    [completeQuranPage, showIslandNotice, todayIso]
   );
 
   useEffect(() => {
@@ -430,7 +409,7 @@ export default function QuranScreen() {
     <View
       style={[
         styles.root,
-        { backgroundColor: isDark ? '#121512' : '#FAF5E4' },
+        { backgroundColor: isDark ? '#091512' : '#FAF6EA' },
       ]}>
       {/* Pure Full-Bleed Swipeable Mushaf Pages */}
       <FlatList
@@ -541,32 +520,6 @@ export default function QuranScreen() {
                 <Ionicons name="list" size={19} color={theme.primary} />
               </Pressable>
             </View>
-          </GlassSurface>
-        </Animated.View>
-      ) : null}
-
-      {/* Brief Non-Intrusive Automatic Points Toast */}
-      {toast ? (
-        <Animated.View
-          entering={FadeInUp.duration(200)}
-          exiting={FadeOutUp.duration(180)}
-          style={[styles.toastWrap, { top: insets.top + (controlsVisible ? 74 : 14) }]}>
-          <GlassSurface
-            variant="glass"
-            intensity="strong"
-            radius={Radius.md}
-            style={[styles.toastCard, { borderColor: theme.gold }]}>
-            <View style={styles.toastTextCol}>
-              <Text style={[styles.toastTitle, { color: theme.primary }]}>
-                {toast.title}
-              </Text>
-              <Text
-                style={[styles.toastBody, { color: theme.textSecondary }]}
-                numberOfLines={1}>
-                {toast.body}
-              </Text>
-            </View>
-            <Coin3D size={22} />
           </GlassSurface>
         </Animated.View>
       ) : null}

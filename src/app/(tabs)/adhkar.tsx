@@ -17,8 +17,6 @@ import {
   View,
 } from 'react-native';
 import Animated, {
-  FadeInUp,
-  FadeOutUp,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -46,11 +44,6 @@ import { toArabicNumber } from '@/services/quranService';
 import { playSound } from '@/services/soundService';
 import { useZadStore } from '@/store/useZadStore';
 import { toLocalIsoDate } from '@/utils/prayerTimes';
-
-interface ToastInfo {
-  title: string;
-  body: string;
-}
 
 type BentoRow =
   | { id: string; type: 'full'; item: AdhkarCategory }
@@ -106,6 +99,7 @@ export default function AdhkarScreen() {
     (state) => state.completedAdhkarCategoriesByDate
   );
   const completeDhikr = useZadStore((state) => state.completeDhikr);
+  const showIslandNotice = useZadStore((state) => state.showIslandNotice);
 
   const [categories, setCategories] = useState<AdhkarCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,10 +112,8 @@ export default function AdhkarScreen() {
 
   const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
   const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
-  const [toast, setToast] = useState<ToastInfo | null>(null);
 
   const deckRef = useRef<ComponentRef<typeof FlatList<DhikrItem>>>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointsScale = useSharedValue(1);
 
   const todayIso = toLocalIsoDate(new Date());
@@ -153,12 +145,6 @@ export default function AdhkarScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
-
   const pointsPillStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pointsScale.value }],
   }));
@@ -170,12 +156,6 @@ export default function AdhkarScreen() {
         withSpring(1, { damping: 12 })
       )
     );
-  };
-
-  const showToast = (info: ToastInfo) => {
-    setToast(info);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   };
 
   const filteredCategories = useMemo(() => {
@@ -234,17 +214,19 @@ export default function AdhkarScreen() {
       playSound('prayer');
     }
 
+    const totalAwarded = result.pointsEarned + result.bonusEarned;
+
     setBurstEvent((prev) => ({
       id: (prev?.id ?? 0) + 1,
-      points: result.pointsEarned + result.bonusEarned,
+      points: totalAwarded,
       comboWord: result.comboWord,
       accentColor: result.categoryCompleted ? theme.gold : theme.primary,
     }));
 
-    showToast({
-      title: result.categoryCompleted
-        ? `${result.comboWord} (+${result.bonusEarned} نقطة مكافأة)`
-        : `${result.comboWord} (+${result.pointsEarned} نقطة)`,
+    showIslandNotice({
+      variant: result.categoryCompleted ? 'bonus' : 'points',
+      points: totalAwarded,
+      title: result.comboWord,
       body: result.encouragement,
     });
 
@@ -555,37 +537,6 @@ export default function AdhkarScreen() {
             </View>
           ) : null}
         </View>
-
-        {/* Encouragement Toast */}
-        {toast ? (
-          <Animated.View
-            entering={FadeInUp.duration(200)}
-            exiting={FadeOutUp.duration(180)}
-            style={styles.toastWrap}>
-            <Pressable
-              onPress={() => {
-                playSound('tap');
-                setToast(null);
-              }}>
-              <GlassSurface
-                variant="glass"
-                intensity="strong"
-                radius={Radius.lg}
-                style={[styles.toastCard, { borderColor: theme.gold }]}>
-                <View style={styles.toastTextWrap}>
-                  <Text style={[styles.toastTitle, { color: theme.primary }]}>
-                    {toast.title}
-                  </Text>
-                  <Text
-                    style={[styles.toastBody, { color: theme.textPrimary }]}>
-                    {toast.body}
-                  </Text>
-                </View>
-                <Coin3D size={24} />
-              </GlassSurface>
-            </Pressable>
-          </Animated.View>
-        ) : null}
 
         {/* Content: Bento Cards Grid OR Swipeable Dua Deck */}
         {loading ? (
