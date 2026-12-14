@@ -1,9 +1,10 @@
+import { Image } from 'expo-image';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { GlassSurface } from '@/components/GlassSurface';
-import { Coin3D, TrophyBadge3D } from '@/components/Icons3D';
+import { Coin3D } from '@/components/Icons3D';
 import { AppFonts } from '@/constants/fonts';
 import { getFirstName } from '@/constants/prayers';
 import { Radius, Spacing } from '@/constants/theme';
@@ -48,7 +49,15 @@ export function DayCompleteModal({
             intensity="strong"
             radius={Radius.xl}
             style={styles.card}>
-            <TrophyBadge3D size={74} claimed />
+            <View style={[styles.chestFrame, { borderColor: theme.gold }]}>
+              <Image
+                source={require('@/assets/images/chest-3d.jpg')}
+                style={styles.chestImage}
+                contentFit="cover"
+                alt="صندوق مكافأة إتمام الصلوات الخمس"
+                accessibilityLabel="صندوق مكافأة إتمام الصلوات الخمس"
+              />
+            </View>
 
             <Text style={[styles.heading, { color: theme.textPrimary }]}>
               {isFemale ? 'بارك الله فيكِ' : 'بارك الله فيك'}
@@ -120,14 +129,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
   },
-  emblemCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+  chestFrame: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 3,
+    overflow: 'hidden',
     marginBottom: Spacing.xs,
+  },
+  chestImage: {
+    width: '100%',
+    height: '100%',
   },
   heading: {
     fontFamily: AppFonts.bold,

@@ -1,4 +1,5 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, {
   ComponentRef,
@@ -33,11 +34,9 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { AuroraBackdrop } from '@/components/AuroraBackdrop';
 import { BurstEvent, CandyBurstOverlay } from '@/components/CandyBurstOverlay';
 import { DayCompleteModal } from '@/components/DayCompleteModal';
-import { GlassSurface } from '@/components/GlassSurface';
-import { Coin3D, TrophyBadge3D } from '@/components/Icons3D';
+import { Coin3D } from '@/components/Icons3D';
 import { NodeLockState, PrayerMapNode } from '@/components/PrayerMapNode';
 import { AppFonts } from '@/constants/fonts';
 import { getFirstName, PRAYERS } from '@/constants/prayers';
@@ -55,40 +54,40 @@ import {
   toLocalIsoDate,
 } from '@/utils/prayerTimes';
 
-const NODE_VERTICAL_STEP = 96;
-const STAGE_TOP_PADDING = 44;
-const STAGE_BOTTOM_PADDING = 36;
-const CHEST_EXTRA_GAP = 86;
+const MAP_WORLD_LIGHT = require('@/assets/images/map-world-light.jpg');
+const MAP_WORLD_DARK = require('@/assets/images/map-world-dark.jpg');
+const CHEST_3D_IMAGE = require('@/assets/images/chest-3d.jpg');
+
+const NODE_VERTICAL_STEP = 102;
+const STAGE_TOP_PADDING = 52;
+const STAGE_BOTTOM_PADDING = 42;
+const CHEST_EXTRA_GAP = 90;
 const STAGE_CANVAS_HEIGHT =
   STAGE_TOP_PADDING +
   CHEST_EXTRA_GAP +
   (PRAYERS.length - 1) * NODE_VERTICAL_STEP +
   STAGE_BOTTOM_PADDING;
-const STAGE_HEADER_HEIGHT = 72;
+const STAGE_HEADER_HEIGHT = 76;
 const STAGE_ROW_GAP = 8;
-const STAGE_BOTTOM_MARGIN = 24;
+const STAGE_BOTTOM_MARGIN = 18;
 const STAGE_ITEM_HEIGHT =
   STAGE_CANVAS_HEIGHT + STAGE_ROW_GAP + STAGE_HEADER_HEIGHT + STAGE_BOTTOM_MARGIN;
-const LIST_HEADER_HEIGHT = 52;
+const LIST_HEADER_HEIGHT = 48;
 
-// S-curve horizontal pattern from bottom (Fajr) climbing upward to top (Daily Bonus)
-const X_PATTERN_BOTTOM_UP = [0.27, 0.73, 0.27, 0.73, 0.31, 0.5];
+// Winding S-curve centered cleanly inside the uncluttered 3D sunlit/moonlit valley corridor
+const X_PATTERN_BOTTOM_UP = [0.32, 0.68, 0.32, 0.68, 0.37, 0.5];
 
-const LANDMARK_ICONS: (keyof typeof MaterialCommunityIcons.glyphMap)[] = [
-  'mosque-outline',
-  'compass-outline',
-  'star-four-points-outline',
-  'weather-night',
-];
-
-function buildSmoothCurvePath(points: { x: number; y: number }[]): string {
+function buildSmoothCurvePath(
+  points: { x: number; y: number }[],
+  offsetY = 0
+): string {
   if (points.length < 2) return '';
-  let d = `M ${points[0].x} ${points[0].y}`;
+  let d = `M ${points[0].x} ${points[0].y + offsetY}`;
   for (let i = 0; i < points.length - 1; i += 1) {
     const p0 = points[i];
     const p1 = points[i + 1];
-    const midY = (p0.y + p1.y) / 2;
-    d += ` C ${p0.x} ${midY}, ${p1.x} ${midY}, ${p1.x} ${p1.y}`;
+    const midY = (p0.y + p1.y) / 2 + offsetY;
+    d += ` C ${p0.x} ${midY}, ${p1.x} ${midY}, ${p1.x} ${p1.y + offsetY}`;
   }
   return d;
 }
@@ -129,7 +128,7 @@ function AnimatedProgressBar({
   );
 }
 
-function AnimatedMilestoneCard({
+function Animated3DChestBanner({
   chestClaimed,
   isFutureDay,
   isToday,
@@ -140,58 +139,102 @@ function AnimatedMilestoneCard({
   isToday: boolean;
   doneCount: number;
 }) {
-  const { theme } = useAppTheme();
+  const { theme, isDark } = useAppTheme();
   const floatY = useSharedValue(0);
+  const glowScale = useSharedValue(1);
 
   useEffect(() => {
     if (chestClaimed || isToday) {
       floatY.set(
         withRepeat(
           withSequence(
-            withTiming(-3.5, { duration: 1700, easing: Easing.inOut(Easing.sin) }),
-            withTiming(2, { duration: 1700, easing: Easing.inOut(Easing.sin) })
+            withTiming(-4.5, {
+              duration: 1550,
+              easing: Easing.inOut(Easing.sin),
+            }),
+            withTiming(2, {
+              duration: 1550,
+              easing: Easing.inOut(Easing.sin),
+            })
           ),
           -1,
           true
         )
       );
+      if (chestClaimed) {
+        glowScale.set(
+          withRepeat(
+            withSequence(
+              withTiming(1.06, { duration: 1200 }),
+              withTiming(1, { duration: 1200 })
+            ),
+            -1,
+            true
+          )
+        );
+      }
     } else {
-      floatY.set(withTiming(0, { duration: 250 }));
+      floatY.set(withTiming(0, { duration: 220 }));
+      glowScale.set(1);
     }
-  }, [chestClaimed, isToday, floatY]);
+  }, [chestClaimed, isToday, floatY, glowScale]);
 
   const cardAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: floatY.value }],
+    transform: [{ translateY: floatY.value }, { scale: glowScale.value }],
   }));
+
+  const cardBg = isDark
+    ? 'rgba(9, 31, 26, 0.94)'
+    : 'rgba(255, 251, 242, 0.96)';
+  const cardLedge = chestClaimed
+    ? '#B58424'
+    : isDark
+      ? '#04120F'
+      : '#D0C4A9';
 
   return (
     <Animated.View style={cardAnimStyle}>
-      <GlassSurface
-        variant="surface"
-        radius={Radius.lg}
+      <View
         style={[
-          styles.chestCard,
-          chestClaimed && {
-            borderColor: theme.gold,
-            borderWidth: 1.5,
+          styles.chestPlaque3D,
+          {
+            backgroundColor: cardBg,
+            borderColor: chestClaimed
+              ? '#E8C266'
+              : isToday
+                ? theme.primary
+                : theme.border,
+            borderBottomColor: cardLedge,
+            opacity: isFutureDay ? 0.72 : 1,
           },
-          isToday &&
-            !chestClaimed && {
-              borderColor: theme.primary,
-              borderWidth: 1.2,
-            },
-          isFutureDay && { opacity: 0.65 },
         ]}>
-        <TrophyBadge3D size={36} claimed={chestClaimed} />
+        {/* 3D Rendered Emerald & Gold Treasure Chest Medallion */}
+        <View
+          style={[
+            styles.chestMedallionRing,
+            {
+              borderColor: chestClaimed ? '#F5D67B' : '#C5A252',
+              opacity: isFutureDay ? 0.6 : 1,
+            },
+          ]}>
+          <Image
+            source={CHEST_3D_IMAGE}
+            style={styles.chestThumb}
+            contentFit="cover"
+            alt="صندوق مكافأة إتمام اليوم"
+            accessibilityLabel="صندوق مكافأة إتمام اليوم"
+          />
+        </View>
+
         <View style={styles.chestTextCol}>
           <Text style={[styles.chestTitle, { color: theme.textPrimary }]}>
-            {chestClaimed ? 'اكتمل اليوم' : 'مكافأة إتمام اليوم'}
+            {chestClaimed ? 'اكتمل كنز اليوم' : 'صندوق مكافأة اليوم'}
           </Text>
           <View style={styles.chestSubRow}>
             <Text
               style={[
                 styles.chestBonus,
-                { color: chestClaimed ? theme.gold : theme.textSecondary },
+                { color: chestClaimed ? theme.gold : theme.primary },
               ]}>
               +{DAILY_BONUS_POINTS} نقطة
             </Text>
@@ -205,7 +248,7 @@ function AnimatedMilestoneCard({
                       backgroundColor:
                         idx < doneCount
                           ? chestClaimed
-                            ? theme.gold
+                            ? '#E6BC57'
                             : theme.primary
                           : theme.border,
                     },
@@ -215,7 +258,7 @@ function AnimatedMilestoneCard({
             </View>
           </View>
         </View>
-      </GlassSurface>
+      </View>
     </Animated.View>
   );
 }
@@ -225,7 +268,7 @@ export default function PrayerMapScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  const mapWidth = Math.min(windowWidth - 24, 460);
+  const stageContentWidth = Math.min(windowWidth, 460);
 
   const profile = useZadStore((state) => state.profile);
   const completedByDate = useZadStore((state) => state.completedByDate);
@@ -297,7 +340,7 @@ export default function PrayerMapScreen() {
   const todayOffset = LIST_HEADER_HEIGHT + todayIndex * STAGE_ITEM_HEIGHT;
   const todayFocusedOffset = Math.max(
     0,
-    todayOffset + Math.max(0, STAGE_ITEM_HEIGHT - listViewportHeight + 18)
+    todayOffset + Math.max(0, STAGE_ITEM_HEIGHT - listViewportHeight + 16)
   );
 
   const scrollToToday = useCallback(
@@ -327,8 +370,8 @@ export default function PrayerMapScreen() {
   const triggerPointsBounce = () => {
     pointsScale.set(
       withSequence(
-        withSpring(1.18, { damping: 8, stiffness: 260 }),
-        withSpring(1, { damping: 12 })
+        withSpring(1.2, { damping: 7, stiffness: 270 }),
+        withSpring(1, { damping: 11 })
       )
     );
   };
@@ -396,14 +439,10 @@ export default function PrayerMapScreen() {
 
   const firstName = getFirstName(profile.fullName);
   const todayDoneCount = completedByDate[todayIso]?.length ?? 0;
+  const worldBgSource = isDark ? MAP_WORLD_DARK : MAP_WORLD_LIGHT;
+  const worldBaseColor = isDark ? '#08241E' : '#8EB768';
 
-  const renderDayStage = ({
-    item: dateIso,
-    index: stageIdx,
-  }: {
-    item: string;
-    index: number;
-  }) => {
+  const renderDayStage = ({ item: dateIso }: { item: string }) => {
     const isFutureDay = compareIsoDates(dateIso, todayIso) > 0;
     const isToday = dateIso === todayIso;
     const doneKeys = completedByDate[dateIso] ?? [];
@@ -413,16 +452,16 @@ export default function PrayerMapScreen() {
     const bottomY = STAGE_CANVAS_HEIGHT - STAGE_BOTTOM_PADDING;
     const coordsBottomUp = [
       ...PRAYERS.map((_, i) => ({
-        x: mapWidth * X_PATTERN_BOTTOM_UP[i],
+        x: stageContentWidth * X_PATTERN_BOTTOM_UP[i],
         y: bottomY - i * NODE_VERTICAL_STEP,
       })),
       {
-        x: mapWidth * X_PATTERN_BOTTOM_UP[5],
+        x: stageContentWidth * X_PATTERN_BOTTOM_UP[5],
         y: bottomY - (PRAYERS.length - 1) * NODE_VERTICAL_STEP - CHEST_EXTRA_GAP,
       },
     ];
 
-    // Identify the first available & uncompleted prayer on TODAY for the pulsing beacon
+    // Identify the first actionable prayer on TODAY for the bouncing 3D level pin
     let currentFocusKey: PrayerKey | null = null;
     if (isToday) {
       for (const prayer of PRAYERS) {
@@ -434,7 +473,11 @@ export default function PrayerMapScreen() {
       }
     }
 
-    const fullRoadPath = buildSmoothCurvePath(coordsBottomUp);
+    const roadShadowPath = buildSmoothCurvePath(coordsBottomUp, 8);
+    const roadCurbPath = buildSmoothCurvePath(coordsBottomUp, 4);
+    const roadTopPath = buildSmoothCurvePath(coordsBottomUp, 0);
+    const roadHighlightPath = buildSmoothCurvePath(coordsBottomUp, -2);
+
     const litCount = chestClaimed
       ? coordsBottomUp.length
       : doneKeys.length > 0
@@ -442,280 +485,311 @@ export default function PrayerMapScreen() {
         : 0;
     const litRoadPath =
       litCount >= 2
-        ? buildSmoothCurvePath(coordsBottomUp.slice(0, litCount))
+        ? buildSmoothCurvePath(coordsBottomUp.slice(0, litCount), 0)
         : '';
 
-    const roadBedOuter = isDark
-      ? 'rgba(12, 34, 28, 0.95)'
-      : 'rgba(11, 70, 57, 0.11)';
-    const roadBedInner = isDark ? '#122A24' : '#EAE4D3';
-    const roadCenterDash = isDark
-      ? 'rgba(222, 192, 116, 0.34)'
-      : 'rgba(184, 146, 62, 0.42)';
-    const litStrokeColor = chestClaimed ? theme.gold : theme.primary;
+    // 3D Raised Paved Stone & Gold Road Palette
+    const roadShadowStroke = isDark
+      ? 'rgba(0, 0, 0, 0.52)'
+      : 'rgba(26, 48, 28, 0.28)';
+    const roadCurbStroke = isDark ? '#0B3028' : '#CBB88F';
+    const roadTopStroke = isDark ? '#1A4E42' : '#F6EBD0';
+    const roadHighlightStroke = isDark
+      ? 'rgba(130, 214, 190, 0.24)'
+      : 'rgba(255, 253, 245, 0.72)';
+    const roadPebbleDash = isDark
+      ? 'rgba(235, 204, 128, 0.42)'
+      : 'rgba(184, 146, 62, 0.48)';
+    const litCoreColor = chestClaimed ? '#E9BF58' : '#18886A';
     const litGlowColor = chestClaimed
-      ? 'rgba(222, 192, 116, 0.34)'
-      : isDark
-        ? 'rgba(47, 168, 137, 0.34)'
-        : 'rgba(11, 70, 57, 0.24)';
+      ? 'rgba(245, 208, 108, 0.45)'
+      : 'rgba(47, 196, 152, 0.38)';
 
-    const landmarkA = LANDMARK_ICONS[stageIdx % LANDMARK_ICONS.length];
-    const landmarkB = LANDMARK_ICONS[(stageIdx + 2) % LANDMARK_ICONS.length];
+    const gateBg = isDark
+      ? 'rgba(9, 31, 26, 0.94)'
+      : 'rgba(255, 252, 244, 0.96)';
+    const gateLedge = isToday
+      ? '#08362B'
+      : isDark
+        ? '#04120F'
+        : '#CBBFA6';
 
     return (
       <View
         style={[
-          styles.stageSection,
-          { width: mapWidth, height: STAGE_ITEM_HEIGHT },
+          styles.stageTileFullBleed,
+          { width: windowWidth, height: STAGE_ITEM_HEIGHT },
         ]}>
-        {/* Upward Animated S-Curve Journey Road */}
-        <View
-          style={[
-            styles.mapCanvas,
-            { width: mapWidth, height: STAGE_CANVAS_HEIGHT },
-          ]}>
-          {/* Subtle Scenic Courtyard Landmark Medallions */}
-          <View
-            pointerEvents="none"
-            style={[
-              styles.landmarkBadge,
-              {
-                left: mapWidth * 0.08,
-                top: STAGE_TOP_PADDING + 124,
-                backgroundColor: theme.surfaceMuted,
-                borderColor: theme.border,
-              },
-            ]}>
-            <MaterialCommunityIcons
-              name={landmarkA}
-              size={22}
-              color={theme.primary}
-            />
-          </View>
-          <View
-            pointerEvents="none"
-            style={[
-              styles.landmarkBadge,
-              {
-                right: mapWidth * 0.08,
-                top: STAGE_TOP_PADDING + 314,
-                backgroundColor: theme.surfaceMuted,
-                borderColor: theme.border,
-              },
-            ]}>
-            <MaterialCommunityIcons
-              name={landmarkB}
-              size={22}
-              color={theme.gold}
-            />
-          </View>
+        {/* Full-Bleed 3D Painted Isometric World Diorama Backdrop */}
+        <Image
+          source={worldBgSource}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          alt=""
+          accessible={false}
+        />
 
-          {/* Layered 3D Ribbon Road SVG */}
-          <Svg
-            width={mapWidth}
-            height={STAGE_CANVAS_HEIGHT}
-            style={StyleSheet.absoluteFill}>
-            {/* Road Outer Rim */}
-            <Path
-              d={fullRoadPath}
-              fill="none"
-              stroke={roadBedOuter}
-              strokeWidth={24}
-              strokeLinecap="round"
-            />
-            {/* Road Surface Track */}
-            <Path
-              d={fullRoadPath}
-              fill="none"
-              stroke={roadBedInner}
-              strokeWidth={16}
-              strokeLinecap="round"
-            />
-            {/* Dashed Golden Guide Centerline */}
-            <Path
-              d={fullRoadPath}
-              fill="none"
-              stroke={roadCenterDash}
-              strokeWidth={2}
-              strokeDasharray="7 9"
-              strokeLinecap="round"
-            />
-            {/* Completed Progress Glow & Core Ribbon */}
-            {litRoadPath ? (
-              <>
-                <Path
-                  d={litRoadPath}
-                  fill="none"
-                  stroke={litGlowColor}
-                  strokeWidth={16}
-                  strokeLinecap="round"
-                />
-                <Path
-                  d={litRoadPath}
-                  fill="none"
-                  stroke={litStrokeColor}
-                  strokeWidth={7}
-                  strokeLinecap="round"
-                />
-              </>
-            ) : null}
-            {/* Waypoint Anchor Stones under each node */}
-            {coordsBottomUp.slice(0, 5).map((pt, i) => (
-              <Circle
-                key={i}
-                cx={pt.x}
-                cy={pt.y}
-                r={12}
-                fill={
-                  doneKeys.includes(PRAYERS[i].key)
-                    ? litStrokeColor
-                    : roadBedInner
-                }
-                opacity={0.4}
+        {/* Subtle future-day mist tint so upcoming days look playfully veiled */}
+        {isFutureDay ? (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(4, 18, 15, 0.28)'
+                  : 'rgba(250, 246, 234, 0.24)',
+              },
+            ]}
+          />
+        ) : null}
+
+        {/* Centered Interactive 3D Map Column */}
+        <View style={[styles.stageSection, { width: stageContentWidth }]}>
+          <View
+            style={[
+              styles.mapCanvas,
+              { width: stageContentWidth, height: STAGE_CANVAS_HEIGHT },
+            ]}>
+            {/* Multi-Layered 3D Extruded Paved Stone & Gold Road */}
+            <Svg
+              width={stageContentWidth}
+              height={STAGE_CANVAS_HEIGHT}
+              style={StyleSheet.absoluteFill}>
+              {/* 1. Deep Ground Drop Shadow */}
+              <Path
+                d={roadShadowPath}
+                fill="none"
+                stroke={roadShadowStroke}
+                strokeWidth={30}
+                strokeLinecap="round"
               />
-            ))}
-          </Svg>
-
-          {/* Top of Day: Animated Daily Milestone Reward */}
-          <View
-            style={[
-              styles.chestAnchor,
-              {
-                left: coordsBottomUp[5].x - 104,
-                top: coordsBottomUp[5].y - 32,
-              },
-            ]}>
-            <AnimatedMilestoneCard
-              chestClaimed={chestClaimed}
-              isFutureDay={isFutureDay}
-              isToday={isToday}
-              doneCount={doneKeys.length}
-            />
-          </View>
-
-          {/* 5 Prayer Nodes climbing bottom-to-top */}
-          {PRAYERS.map((prayer, index) => {
-            const pt = coordsBottomUp[index];
-            const isCompleted = doneKeys.includes(prayer.key);
-            const avail = getPrayerAvailability(dateIso, prayer.key, now);
-            const lockState: NodeLockState = avail.allowed
-              ? 'none'
-              : avail.reason === 'future_day'
-                ? 'future_day'
-                : 'future_prayer';
-            const labelSide =
-              X_PATTERN_BOTTOM_UP[index] < 0.5 ? 'right' : 'left';
-
-            return (
-              <View
-                key={prayer.key}
-                style={[
-                  styles.positionedNode,
-                  {
-                    left: pt.x - 38,
-                    top: pt.y - 39,
-                  },
-                ]}>
-                <PrayerMapNode
-                  prayer={prayer}
-                  timeLabelAr={avail.timeLabelAr}
-                  completed={isCompleted}
-                  isCurrentFocus={prayer.key === currentFocusKey}
-                  lockState={lockState}
-                  labelSide={labelSide}
-                  onPress={() => handlePrayerPress(dateIso, prayer.key)}
+              {/* 2. 3D Extruded Stone Curb / Side Wall */}
+              <Path
+                d={roadCurbPath}
+                fill="none"
+                stroke={roadCurbStroke}
+                strokeWidth={28}
+                strokeLinecap="round"
+              />
+              {/* 3. Raised Paved Road Surface */}
+              <Path
+                d={roadTopPath}
+                fill="none"
+                stroke={roadTopStroke}
+                strokeWidth={23}
+                strokeLinecap="round"
+              />
+              {/* 4. Sunlit Top Bevel Highlight */}
+              <Path
+                d={roadHighlightPath}
+                fill="none"
+                stroke={roadHighlightStroke}
+                strokeWidth={12}
+                strokeLinecap="round"
+              />
+              {/* 5. Golden Stepping-Stone Dots along Trail */}
+              <Path
+                d={roadTopPath}
+                fill="none"
+                stroke={roadPebbleDash}
+                strokeWidth={4}
+                strokeDasharray="1 15"
+                strokeLinecap="round"
+              />
+              {/* 6. Completed Glowing Progress Ribbon */}
+              {litRoadPath ? (
+                <>
+                  <Path
+                    d={litRoadPath}
+                    fill="none"
+                    stroke={litGlowColor}
+                    strokeWidth={18}
+                    strokeLinecap="round"
+                  />
+                  <Path
+                    d={litRoadPath}
+                    fill="none"
+                    stroke={litCoreColor}
+                    strokeWidth={9}
+                    strokeLinecap="round"
+                  />
+                  <Path
+                    d={litRoadPath}
+                    fill="none"
+                    stroke="rgba(255, 250, 230, 0.55)"
+                    strokeWidth={2.5}
+                    strokeDasharray="2 12"
+                    strokeLinecap="round"
+                  />
+                </>
+              ) : null}
+              {/* Elevated Stepping-Stone Base Pads under each Prayer Node */}
+              {coordsBottomUp.slice(0, 5).map((pt, i) => (
+                <Circle
+                  key={i}
+                  cx={pt.x}
+                  cy={pt.y + 4}
+                  r={18}
+                  fill={
+                    doneKeys.includes(PRAYERS[i].key)
+                      ? litGlowColor
+                      : roadCurbStroke
+                  }
+                  opacity={0.75}
                 />
-              </View>
-            );
-          })}
-        </View>
+              ))}
+            </Svg>
 
-        {/* Date Header Anchor at the Start (Bottom) of Each Day */}
-        <GlassSurface
-          variant="surface"
-          radius={Radius.lg}
-          style={[
-            styles.stageHeader,
-            isToday && {
-              borderColor: theme.primary,
-              borderWidth: 1.8,
-            },
-            isFutureDay && { opacity: 0.72 },
-          ]}>
-          <View
-            style={[
-              styles.stageCountBadge,
-              {
-                backgroundColor: chestClaimed
-                  ? theme.goldSoft
-                  : isFutureDay
-                    ? theme.surfaceMuted
-                    : theme.primarySoft,
-              },
-            ]}>
-            <Text
+            {/* Top of Day: Floating 3D Emerald & Gold Treasure Chest */}
+            <View
               style={[
-                styles.stageCountText,
+                styles.chestAnchor,
                 {
-                  color: chestClaimed
-                    ? theme.gold
-                    : isFutureDay
-                      ? theme.textMuted
-                      : theme.primary,
+                  left: coordsBottomUp[5].x - 114,
+                  top: coordsBottomUp[5].y - 34,
                 },
               ]}>
-              {chestClaimed
-                ? 'مكتمل'
-                : isFutureDay
-                  ? 'قادم'
-                  : `${doneKeys.length} / ${PRAYERS.length}`}
-            </Text>
-          </View>
+              <Animated3DChestBanner
+                chestClaimed={chestClaimed}
+                isFutureDay={isFutureDay}
+                isToday={isToday}
+                doneCount={doneKeys.length}
+              />
+            </View>
 
-          <View style={styles.stageTitleCol}>
-            <View style={styles.dateTitleRow}>
-              {dayHeader.relativeBadge ? (
+            {/* 5 Chunky 3D Glossy Prayer Medallions */}
+            {PRAYERS.map((prayer, index) => {
+              const pt = coordsBottomUp[index];
+              const isCompleted = doneKeys.includes(prayer.key);
+              const avail = getPrayerAvailability(dateIso, prayer.key, now);
+              const lockState: NodeLockState = avail.allowed
+                ? 'none'
+                : avail.reason === 'future_day'
+                  ? 'future_day'
+                  : 'future_prayer';
+              const labelSide =
+                X_PATTERN_BOTTOM_UP[index] < 0.5 ? 'right' : 'left';
+
+              return (
                 <View
+                  key={prayer.key}
                   style={[
-                    styles.relativeChip,
+                    styles.positionedNode,
                     {
-                      backgroundColor: isToday
-                        ? theme.primary
-                        : theme.surfaceMuted,
+                      left: pt.x - 41,
+                      top: pt.y - 43,
                     },
                   ]}>
+                  <PrayerMapNode
+                    prayer={prayer}
+                    timeLabelAr={avail.timeLabelAr}
+                    completed={isCompleted}
+                    isCurrentFocus={prayer.key === currentFocusKey}
+                    lockState={lockState}
+                    labelSide={labelSide}
+                    onPress={() => handlePrayerPress(dateIso, prayer.key)}
+                  />
+                </View>
+              );
+            })}
+          </View>
+
+          {/* 3D Carved Date Gate Plaque at the Start (Bottom) of Each Day */}
+          <View style={styles.gatePadding}>
+            <View
+              style={[
+                styles.stageGate3D,
+                {
+                  backgroundColor: gateBg,
+                  borderColor: isToday
+                    ? theme.primary
+                    : chestClaimed
+                      ? theme.gold
+                      : theme.border,
+                  borderBottomColor: gateLedge,
+                  opacity: isFutureDay ? 0.85 : 1,
+                },
+              ]}>
+              <View
+                style={[
+                  styles.stageCountBadge,
+                  {
+                    backgroundColor: chestClaimed
+                      ? theme.goldSoft
+                      : isFutureDay
+                        ? theme.surfaceMuted
+                        : theme.primarySoft,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.stageCountText,
+                    {
+                      color: chestClaimed
+                        ? theme.gold
+                        : isFutureDay
+                          ? theme.textMuted
+                          : theme.primary,
+                    },
+                  ]}>
+                  {chestClaimed
+                    ? 'مكتمل'
+                    : isFutureDay
+                      ? 'قادم'
+                      : `${doneKeys.length} / ${PRAYERS.length}`}
+                </Text>
+              </View>
+
+              <View style={styles.stageTitleCol}>
+                <View style={styles.dateTitleRow}>
+                  {dayHeader.relativeBadge ? (
+                    <View
+                      style={[
+                        styles.relativeChip,
+                        {
+                          backgroundColor: isToday
+                            ? theme.primary
+                            : theme.surfaceMuted,
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.relativeChipText,
+                          {
+                            color: isToday
+                              ? theme.textOnPrimary
+                              : theme.textSecondary,
+                          },
+                        ]}>
+                        {dayHeader.relativeBadge}
+                      </Text>
+                    </View>
+                  ) : null}
                   <Text
-                    style={[
-                      styles.relativeChipText,
-                      {
-                        color: isToday
-                          ? theme.textOnPrimary
-                          : theme.textSecondary,
-                      },
-                    ]}>
-                    {dayHeader.relativeBadge}
+                    style={[styles.stageTitle, { color: theme.textPrimary }]}>
+                    {dayHeader.shortDateAr}
                   </Text>
                 </View>
-              ) : null}
-              <Text style={[styles.stageTitle, { color: theme.textPrimary }]}>
-                {dayHeader.shortDateAr}
-              </Text>
+                <Text
+                  style={[
+                    styles.stageSubtitle,
+                    { color: theme.textSecondary },
+                  ]}
+                  numberOfLines={1}>
+                  {dayHeader.dateAr}
+                </Text>
+              </View>
             </View>
-            <Text
-              style={[styles.stageSubtitle, { color: theme.textSecondary }]}
-              numberOfLines={1}>
-              {dayHeader.dateAr}
-            </Text>
           </View>
-        </GlassSurface>
+        </View>
       </View>
     );
   };
 
   return (
-    <View style={styles.root}>
-      <AuroraBackdrop />
-
+    <View style={[styles.root, { backgroundColor: worldBaseColor }]}>
       <View style={styles.safeArea}>
         {/* Royal Andalusian Emerald Top Header Bar */}
         <View
@@ -789,7 +863,7 @@ export default function PrayerMapScreen() {
               <Text
                 style={[styles.progressMeta, { color: theme.textSecondary }]}
                 numberOfLines={1}>
-                القادم: {nextPrayerInfo.prayerNameAr} ({nextPrayerInfo.timeLabelAr}) • بعد {nextPrayerInfo.remainingAr}
+                القادم: {nextPrayerInfo.prayerNameAr} ({nextPrayerInfo.timeLabelAr}) بعد {nextPrayerInfo.remainingAr}
               </Text>
               <Text
                 style={[
@@ -814,7 +888,7 @@ export default function PrayerMapScreen() {
           </View>
         </View>
 
-        {/* Virtualized Upward Prayer Road — Opens Directly on Today */}
+        {/* Full-Bleed 3D Isometric World Prayer Journey — Opens Directly on Today */}
         <FlatList
           ref={listRef}
           data={roadDatesTopDown}
@@ -835,7 +909,7 @@ export default function PrayerMapScreen() {
               hasCenteredTodayRef.current = true;
               const target = Math.max(
                 0,
-                todayOffset + Math.max(0, STAGE_ITEM_HEIGHT - h + 18)
+                todayOffset + Math.max(0, STAGE_ITEM_HEIGHT - h + 16)
               );
               requestAnimationFrame(() => {
                 listRef.current?.scrollToOffset({
@@ -853,42 +927,62 @@ export default function PrayerMapScreen() {
           windowSize={5}
           initialNumToRender={3}
           maxToRenderPerBatch={2}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { backgroundColor: worldBaseColor },
+          ]}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View style={styles.roadLabelRow}>
+            <View
+              style={[
+                styles.roadLabelRow,
+                { backgroundColor: worldBaseColor },
+              ]}>
               <Ionicons
                 name="chevron-up-outline"
                 size={15}
-                color={theme.textMuted}
+                color={isDark ? '#A7CFC3' : '#1D3B26'}
               />
-              <Text style={[styles.roadLabelText, { color: theme.textMuted }]}>
+              <Text
+                style={[
+                  styles.roadLabelText,
+                  { color: isDark ? '#A7CFC3' : '#1D3B26' },
+                ]}>
                 الأيام القادمة تظهر هنا تدريجياً
               </Text>
             </View>
           }
           ListFooterComponent={
-            <Pressable
-              onPress={() => {
-                playSound('tap');
-                scrollToToday(true);
-              }}
+            <View
               style={[
-                styles.startPill,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor: theme.border,
-                },
+                styles.footerBand,
+                { backgroundColor: worldBaseColor },
               ]}>
-              <Ionicons name="today-outline" size={16} color={theme.primary} />
-              <Text style={[styles.startText, { color: theme.textPrimary }]}>
-                بداية المسار • اضغط للعودة إلى اليوم
-              </Text>
-            </Pressable>
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  scrollToToday(true);
+                }}
+                style={[
+                  styles.startPill3D,
+                  {
+                    backgroundColor: isDark
+                      ? 'rgba(9, 31, 26, 0.94)'
+                      : 'rgba(255, 252, 245, 0.96)',
+                    borderColor: theme.gold,
+                    borderBottomColor: isDark ? '#04120F' : '#C6B38E',
+                  },
+                ]}>
+                <Ionicons name="today-outline" size={16} color={theme.primary} />
+                <Text style={[styles.startText, { color: theme.textPrimary }]}>
+                  بداية المسار، اضغط للعودة إلى اليوم
+                </Text>
+              </Pressable>
+            </View>
           }
         />
 
-        {/* Floating "Back to Today" Pill when scrolled away */}
+        {/* Floating 3D "Back to Today" Pill when scrolled away */}
         {showBackToToday ? (
           <Animated.View
             entering={FadeInDown.duration(220)}
@@ -910,13 +1004,14 @@ export default function PrayerMapScreen() {
                 scrollToToday(true);
               }}
               style={[
-                styles.floatingTodayBtn,
+                styles.floatingTodayBtn3D,
                 {
                   backgroundColor: theme.primary,
-                  borderColor: theme.gold,
+                  borderColor: '#F3D686',
+                  borderBottomColor: '#05221B',
                 },
               ]}>
-              <Ionicons name="today" size={16} color="#DEC074" />
+              <Ionicons name="today" size={16} color="#F3D686" />
               <Text style={styles.floatingTodayText}>العودة لليوم</Text>
             </Pressable>
           </Animated.View>
@@ -1012,6 +1107,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing.lg,
     paddingVertical: 10,
+    zIndex: 25,
   },
   subStripInner: {
     maxWidth: 488,
@@ -1035,7 +1131,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   progressTrack: {
-    height: 6,
+    height: 7,
     borderRadius: Radius.pill,
     overflow: 'hidden',
   },
@@ -1044,9 +1140,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   scrollContent: {
-    alignItems: 'center',
-    paddingBottom: 120,
-    paddingHorizontal: Spacing.md,
+    paddingBottom: 112,
   },
   roadLabelRow: {
     height: LIST_HEADER_HEIGHT,
@@ -1056,32 +1150,50 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   roadLabelText: {
-    fontFamily: AppFonts.medium,
+    fontFamily: AppFonts.bold,
     fontSize: 13,
     textAlign: 'center',
   },
-  startPill: {
+  footerBand: {
+    paddingVertical: Spacing.lg,
+    alignItems: 'center',
+  },
+  startPill3D: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.md,
     borderRadius: Radius.pill,
-    borderWidth: 1,
+    borderWidth: 1.4,
+    borderBottomWidth: 3.5,
   },
   startText: {
-    fontFamily: AppFonts.semiBold,
+    fontFamily: AppFonts.bold,
     fontSize: 13,
   },
+  stageTileFullBleed: {
+    position: 'relative',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
   stageSection: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingBottom: STAGE_BOTTOM_MARGIN,
     gap: STAGE_ROW_GAP,
   },
-  stageHeader: {
+  gatePadding: {
+    width: '100%',
+    paddingHorizontal: Spacing.lg,
+  },
+  stageGate3D: {
     width: '100%',
     height: STAGE_HEADER_HEIGHT,
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1126,32 +1238,36 @@ const styles = StyleSheet.create({
   mapCanvas: {
     position: 'relative',
   },
-  landmarkBadge: {
-    position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    opacity: 0.36,
-  },
   positionedNode: {
     position: 'absolute',
-    width: 76,
-    height: 78,
+    width: 82,
+    height: 86,
   },
   chestAnchor: {
     position: 'absolute',
-    width: 208,
+    width: 228,
   },
-  chestCard: {
+  chestPlaque3D: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
+    paddingVertical: 8,
+    borderRadius: Radius.xl,
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
     gap: Spacing.sm,
+  },
+  chestMedallionRing: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2.5,
+    overflow: 'hidden',
+  },
+  chestThumb: {
+    width: '100%',
+    height: '100%',
   },
   chestTextCol: {
     alignItems: 'flex-end',
@@ -1167,7 +1283,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chestBonus: {
-    fontFamily: AppFonts.semiBold,
+    fontFamily: AppFonts.bold,
     fontSize: 12,
   },
   miniSegmentsRow: {
@@ -1185,14 +1301,15 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     zIndex: 35,
   },
-  floatingTodayBtn: {
+  floatingTodayBtn3D: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: Radius.pill,
-    borderWidth: 1.4,
+    borderWidth: 1.5,
+    borderBottomWidth: 3.5,
   },
   floatingTodayText: {
     fontFamily: AppFonts.bold,
