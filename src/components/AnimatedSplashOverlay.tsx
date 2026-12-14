@@ -7,7 +7,6 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -43,7 +42,6 @@ export function AnimatedSplashOverlay() {
   const rootOpacity = useSharedValue(1);
   const iconScale = useSharedValue(0.76);
   const iconOpacity = useSharedValue(0);
-  const haloScale = useSharedValue(0.92);
   const textOpacity = useSharedValue(0);
   const textTranslateY = useSharedValue(16);
   const barProgress = useSharedValue(0);
@@ -52,23 +50,6 @@ export function AnimatedSplashOverlay() {
   useEffect(() => {
     iconOpacity.set(withTiming(1, { duration: 420 }));
     iconScale.set(withSpring(1, { damping: 12, stiffness: 165 }));
-
-    haloScale.set(
-      withRepeat(
-        withSequence(
-          withTiming(1.16, {
-            duration: 1300,
-            easing: Easing.inOut(Easing.sin),
-          }),
-          withTiming(0.94, {
-            duration: 1300,
-            easing: Easing.inOut(Easing.sin),
-          })
-        ),
-        -1,
-        true
-      )
-    );
 
     textOpacity.set(withDelay(240, withTiming(1, { duration: 450 })));
     textTranslateY.set(
@@ -133,7 +114,6 @@ export function AnimatedSplashOverlay() {
     };
   }, [
     barProgress,
-    haloScale,
     iconOpacity,
     iconScale,
     rootOpacity,
@@ -149,10 +129,6 @@ export function AnimatedSplashOverlay() {
   const iconStyle = useAnimatedStyle(() => ({
     opacity: iconOpacity.value,
     transform: [{ scale: iconScale.value }],
-  }));
-
-  const haloStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: haloScale.value }],
   }));
 
   const textStyle = useAnimatedStyle(() => ({
@@ -198,20 +174,17 @@ export function AnimatedSplashOverlay() {
       />
 
       <View style={styles.centerBlock}>
-        <View style={styles.iconStage}>
-          <Animated.View style={[styles.goldenHalo, haloStyle]} />
-          <Animated.View style={[styles.iconPedestal, iconStyle]}>
-            <View style={styles.iconGoldFrame}>
-              <Image
-                source={APP_ICON_3D}
-                style={styles.iconImage}
-                contentFit="cover"
-                alt="شعار تطبيق زاد"
-                accessibilityLabel="شعار تطبيق زاد"
-              />
-            </View>
-          </Animated.View>
-        </View>
+        <Animated.View style={[styles.iconPedestal, iconStyle]}>
+          <View style={styles.iconGoldFrame}>
+            <Image
+              source={APP_ICON_3D}
+              style={styles.iconImage}
+              contentFit="cover"
+              alt="شعار تطبيق زاد"
+              accessibilityLabel="شعار تطبيق زاد"
+            />
+          </View>
+        </Animated.View>
 
         <Animated.View style={[styles.brandCopy, textStyle]}>
           <Text style={styles.brandTitle}>زاد</Text>
@@ -277,21 +250,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 20,
     paddingHorizontal: 24,
-  },
-  iconStage: {
-    width: 164,
-    height: 164,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  goldenHalo: {
-    position: 'absolute',
-    width: 158,
-    height: 158,
-    borderRadius: 79,
-    backgroundColor: 'rgba(242, 213, 131, 0.16)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(242, 213, 131, 0.35)',
   },
   iconPedestal: {
     width: 128,
