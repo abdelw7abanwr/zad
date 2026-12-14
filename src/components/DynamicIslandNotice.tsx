@@ -2,9 +2,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,71 +18,74 @@ export function DynamicIslandNotice() {
   const notice = useZadStore((state) => state.islandNotice);
   const dismissIslandNotice = useZadStore((state) => state.dismissIslandNotice);
 
-  const scaleX = useSharedValue(0.36);
-  const scaleY = useSharedValue(0.62);
   const opacity = useSharedValue(0);
-  const translateY = useSharedValue(-14);
+  const translateY = useSharedValue(-18);
+  const scale = useSharedValue(0.96);
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
+    if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+
     if (!notice) {
-      opacity.set(withTiming(0, { duration: 140 }));
-      scaleX.set(withTiming(0.42, { duration: 150 }));
-      scaleY.set(withTiming(0.68, { duration: 150 }));
-      translateY.set(withTiming(-12, { duration: 150 }));
+      opacity.set(0);
+      translateY.set(-18);
+      scale.set(0.96);
       return;
     }
 
-    if (timerRef.current) clearTimeout(timerRef.current);
-
-    // Reset to compact island center then spring-expand like iPhone Dynamic Island
-    scaleX.set(0.36);
-    scaleY.set(0.62);
-    translateY.set(-10);
+    // Calm, smooth iOS-style glide down with zero text stretching
     opacity.set(0);
+    translateY.set(-16);
+    scale.set(0.96);
 
-    opacity.set(withTiming(1, { duration: 150 }));
-    scaleX.set(withSpring(1, { damping: 15, stiffness: 260 }));
-    scaleY.set(withSpring(1, { damping: 16, stiffness: 260 }));
-    translateY.set(withSpring(0, { damping: 16, stiffness: 250 }));
+    opacity.set(
+      withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) })
+    );
+    translateY.set(
+      withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) })
+    );
+    scale.set(
+      withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) })
+    );
 
-    timerRef.current = setTimeout(() => {
-      opacity.set(withTiming(0, { duration: 180 }));
-      scaleX.set(withTiming(0.45, { duration: 180 }));
-      scaleY.set(withTiming(0.7, { duration: 180 }));
-      translateY.set(withTiming(-10, { duration: 180 }));
-      setTimeout(() => {
+    autoTimerRef.current = setTimeout(() => {
+      opacity.set(
+        withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) })
+      );
+      translateY.set(
+        withTiming(-12, { duration: 240, easing: Easing.in(Easing.quad) })
+      );
+      scale.set(
+        withTiming(0.97, { duration: 240, easing: Easing.in(Easing.quad) })
+      );
+      clearTimerRef.current = setTimeout(() => {
         dismissIslandNotice();
-      }, 190);
-    }, 3400);
+      }, 250);
+    }, 2800);
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
     };
-  }, [notice, dismissIslandNotice, opacity, scaleX, scaleY, translateY]);
+  }, [notice, dismissIslandNotice, opacity, scale, translateY]);
 
   const islandAnimStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [
-      { translateY: translateY.value },
-      { scaleX: scaleX.value },
-      { scaleY: scaleY.value },
-    ],
+    transform: [{ translateY: translateY.value }, { scale: scale.value }],
   }));
 
   if (!notice) return null;
 
   const isLocked = notice.variant === 'locked';
   const isBonus = notice.variant === 'bonus';
-  const accentColor = isLocked ? '#E0B54F' : '#DEC074';
   const pillTop =
-    Platform.OS === 'ios' ? Math.max(insets.top - 8, 10) : insets.top + 8;
+    Platform.OS === 'ios' ? Math.max(insets.top + 4, 12) : insets.top + 10;
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.host, { top: pillTop }]}>
+    <View pointerEvents="box-none" style={[styles.host, { top: pillTop }]}>
       <Animated.View style={[styles.islandOuter, islandAnimStyle]}>
         <Pressable
           accessibilityRole="alert"
@@ -90,45 +93,28 @@ export function DynamicIslandNotice() {
             playSound('tap');
             dismissIslandNotice();
           }}
-          style={[
-            styles.islandCapsule,
-            {
-              borderColor: isBonus
-                ? 'rgba(222, 192, 116, 0.55)'
-                : 'rgba(255, 255, 255, 0.16)',
-            },
-          ]}>
-          {/* Left Points / Status Pill */}
-          <View
-            style={[
-              styles.badgePill,
-              {
-                backgroundColor: isLocked
-                  ? 'rgba(224, 181, 79, 0.18)'
-                  : 'rgba(47, 168, 137, 0.24)',
-              },
-            ]}>
+          style={styles.islandCapsule}>
+          {/* Left Compact Gold Points or Clock Pill */}
+          <View style={styles.leftBadge}>
             {typeof notice.points === 'number' && notice.points > 0 ? (
               <>
                 <MaterialCommunityIcons
                   name={isBonus ? 'trophy-award' : 'star-circle'}
-                  size={17}
-                  color={accentColor}
+                  size={16}
+                  color="#DEC074"
                 />
-                <Text style={[styles.pointsNum, { color: accentColor }]}>
-                  +{notice.points}
-                </Text>
+                <Text style={styles.pointsNum}>+{notice.points}</Text>
               </>
             ) : (
               <MaterialCommunityIcons
                 name="clock-outline"
-                size={18}
-                color={accentColor}
+                size={17}
+                color="#DEC074"
               />
             )}
           </View>
 
-          {/* Right Arabic Text */}
+          {/* Right Clean Arabic Text */}
           <View style={styles.textCol}>
             <Text style={styles.title} numberOfLines={1}>
               {notice.title}
@@ -138,28 +124,13 @@ export function DynamicIslandNotice() {
             </Text>
           </View>
 
-          {/* Subtle Emerald Indicator Dot/Icon */}
-          <View
-            style={[
-              styles.leadingDotWrap,
-              {
-                backgroundColor: isLocked
-                  ? 'rgba(224, 181, 79, 0.20)'
-                  : 'rgba(11, 70, 57, 0.85)',
-              },
-            ]}>
+          {!isLocked ? (
             <MaterialCommunityIcons
-              name={
-                isLocked
-                  ? 'lock-outline'
-                  : isBonus
-                    ? 'crown'
-                    : 'check-decagram'
-              }
-              size={16}
-              color={isLocked ? '#E0B54F' : '#DEC074'}
+              name={isBonus ? 'crown' : 'check-decagram'}
+              size={18}
+              color="#58B598"
             />
-          </View>
+          ) : null}
         </Pressable>
       </Animated.View>
     </View>
@@ -169,68 +140,65 @@ export function DynamicIslandNotice() {
 const styles = StyleSheet.create({
   host: {
     position: 'absolute',
-    left: 16,
-    right: 16,
+    left: 20,
+    right: 20,
     zIndex: 100,
     alignItems: 'center',
   },
   islandOuter: {
     width: '100%',
-    maxWidth: 368,
+    maxWidth: 332,
     alignItems: 'center',
   },
   islandCapsule: {
     width: '100%',
-    minHeight: 54,
-    backgroundColor: '#070B0A',
-    borderRadius: 30,
+    minHeight: 48,
+    backgroundColor: '#0E1513',
+    borderRadius: 26,
     borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     paddingVertical: 8,
-    paddingHorizontal: 10,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.36,
-    shadowRadius: 20,
-    elevation: 14,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.24,
+    shadowRadius: 14,
+    elevation: 10,
   },
-  badgePill: {
+  leftBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    backgroundColor: 'rgba(222, 192, 116, 0.14)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   pointsNum: {
     fontFamily: AppFonts.bold,
-    fontSize: 14,
+    fontSize: 13,
+    color: '#DEC074',
   },
   textCol: {
     flex: 1,
     alignItems: 'flex-end',
-    gap: 1,
   },
   title: {
     fontFamily: AppFonts.bold,
     fontSize: 13,
-    color: '#FAF7EE',
+    lineHeight: 18,
+    color: '#F5F4EE',
     textAlign: 'right',
   },
   body: {
     fontFamily: AppFonts.regular,
     fontSize: 11,
-    color: '#B5C5BF',
+    lineHeight: 16,
+    color: '#A7B8B2',
     textAlign: 'right',
-  },
-  leadingDotWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

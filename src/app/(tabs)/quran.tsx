@@ -102,24 +102,16 @@ const MushafPageSlide = memo(function MushafPageSlide({
   const paperBg = isDark ? '#091512' : '#FAF6EA';
   const inkColor = isDark ? '#F0EFE6' : '#101C18';
   const marginAccent = isDark ? '#58B598' : '#0B4639';
-  const verseBadgeBg = isDark ? '#122C25' : '#DCECE6';
   const verseBadgeBorder = isDark ? '#3C856F' : '#6AA392';
   const surahBandBg = isDark ? '#10241F' : '#EFECE0';
 
-  // Responsive calligraphic font size scaled cleanly to screen width & height
+  // Responsive Scheherazade New Mushaf calligraphy sizing
   const contentWidth = Math.min(pageWidth - 28, 460);
-  const availableBodyHeight = Math.max(
-    420,
-    pageHeight - topInset - bottomInset - 150
-  );
-  const computedLineHeight = Math.max(
-    30,
-    Math.min(44, Math.floor(availableBodyHeight / 15.6))
-  );
   const wordFontSize = Math.max(
-    18,
-    Math.min(24, Math.round(contentWidth / 17.5))
+    21,
+    Math.min(26, Math.round(contentWidth / 15.6))
   );
+  const computedLineHeight = Math.round(wordFontSize * 1.88);
 
   const renderMushafRow = ({ item }: { item: MushafRow }) => {
     if (item.kind === 'surah_header') {
@@ -146,50 +138,35 @@ const MushafPageSlide = memo(function MushafPageSlide({
       );
     }
 
-    const isShortCenteredLine =
-      pageNumber <= 2 || item.tokens.length <= 4;
+    const isShortCenteredLine = pageNumber <= 2 || item.tokens.length <= 4;
 
     return (
-      <View
+      <Text
         style={[
-          styles.mushafLine,
+          styles.mushafLineText,
           {
-            minHeight: computedLineHeight,
-            justifyContent: isShortCenteredLine ? 'center' : 'space-between',
-            gap: isShortCenteredLine ? 8 : 2,
+            color: inkColor,
+            fontSize: wordFontSize,
+            lineHeight: computedLineHeight,
+            textAlign: isShortCenteredLine ? 'center' : 'justify',
           },
         ]}>
-        {item.tokens.map((tok) =>
-          tok.type === 'end' ? (
-            <View
-              key={tok.id}
-              style={[
-                styles.ayahBadge,
-                {
-                  backgroundColor: verseBadgeBg,
-                  borderColor: verseBadgeBorder,
-                },
-              ]}>
-              <Text style={[styles.ayahBadgeText, { color: marginAccent }]}>
-                {tok.text}
+        {item.tokens.map((tok, idx) => {
+          const suffix = idx < item.tokens.length - 1 ? ' ' : '';
+          if (tok.type === 'end') {
+            return (
+              <Text
+                key={tok.id}
+                style={[styles.ayahInlineNum, { color: marginAccent }]}>
+                {`﴿${tok.text}﴾${suffix}`}
               </Text>
-            </View>
-          ) : (
-            <Text
-              key={tok.id}
-              style={[
-                styles.mushafWord,
-                {
-                  color: inkColor,
-                  fontSize: wordFontSize,
-                  lineHeight: computedLineHeight,
-                },
-              ]}>
-              {tok.text}
-            </Text>
-          )
-        )}
-      </View>
+            );
+          }
+          return (
+            <Text key={tok.id}>{`${tok.text}${suffix}`}</Text>
+          );
+        })}
+      </Text>
     );
   };
 
@@ -876,32 +853,18 @@ const styles = StyleSheet.create({
   },
   bismillahLine: {
     fontFamily: AppFonts.quran,
-    fontSize: 21,
+    fontSize: 24,
+    lineHeight: 44,
     textAlign: 'center',
   },
-  mushafLine: {
+  mushafLineText: {
     width: '100%',
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-  },
-  mushafWord: {
     fontFamily: AppFonts.quran,
-    textAlign: 'center',
+    writingDirection: 'rtl',
   },
-  ayahBadge: {
-    minWidth: 23,
-    height: 23,
-    paddingHorizontal: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ayahBadgeText: {
-    fontFamily: AppFonts.medium,
-    fontSize: 11,
-    lineHeight: 15,
+  ayahInlineNum: {
+    fontFamily: AppFonts.quran,
+    fontSize: 20,
   },
   bottomMarginRow: {
     flexDirection: 'row',

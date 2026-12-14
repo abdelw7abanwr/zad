@@ -36,9 +36,9 @@
 ## المميزات الرئيسية
 
 - **خريطة الصلوات اليومية (مسار تصاعدي لأعلى):** مسار يومي يبدأ من الفجر صعوداً عبر الفروض الخمسة مع عرض التواريخ الحقيقية ومواقيت الصلاة الفلكية، مع منع تسجيل أي يوم لم يأتِ أو فرض لم يحن وقته بعد.
-- **المصحف الشريف بتصميم المصحف المدني (15 سطراً):** عرض بملء الشاشة على ورق المصحف الكريمي الدافئ بخط `Amiri Quran` العثماني، ودوائر أرقام الآيات الخضراء، وتمرير أفقي يميناً ويساراً عبر الـ 604 صفحة، مع **احتساب النقاط تلقائياً** (+15 نقطة لكل صفحة و+40 نقطة عند إتمام الورد اليومي) وإظهار أدوات التحكم والفهرس باللمس.
+- **المصحف الشريف بتصميم المصحف المدني (15 سطراً):** عرض بملء الشاشة على ورق المصحف الكريمي الدافئ بخط `Scheherazade New` العثماني الواضح، وتمرير أفقي يميناً ويساراً عبر الـ 604 صفحة، مع **احتساب النقاط تلقائياً** (+15 نقطة لكل صفحة و+40 نقطة عند إتمام الورد اليومي) وإظهار أدوات التحكم والفهرس باللمس.
 - **كروت الأذكار والأدعية (حصن المسلم):** جلب كامل أذكار حصن المسلم وتخزينها محلياً للعمل دون اتصال، مع عرضها في كروت تفاعلية قابلة للتمرير وحلقة تسبيح دائرية ونقاط ومكافآت.
-- **هوية رسمية بالوضعين الفاتح والداكن:** خط `IBM Plex Sans Arabic` الرسمي، وأيقونات وبادجات ثلاثية الأبعاد (3D)، وشريط تنقل أصلي للآيفون (`NativeTabs` بـ SF Symbols)، ومؤثرات صوتية هادئة قابلة للكتم.
+- **هوية رسمية بالوضعين الفاتح والداكن:** خط `Baloo Bhaijaan 2` العربي، وأيقونات من `MaterialCommunityIcons`، وشريط تنقل أصلي للآيفون (`NativeTabs` بـ SF Symbols)، وإشعارات نقاط بنمط الجزيرة العائمة، وتحكم مستقل في الأصوات والاهتزاز.
 
 ## التشغيل محلياً
 
@@ -72,9 +72,9 @@ npx expo start
 ## Key Features
 
 - **Upward Daily Prayer Map (Real Dates & Time Locks):** An upward journey path climbing from Fajr through Dhuhr, Asr, Maghrib, and Isha for each calendar date. Astronomical prayer time calculations prevent logging future days or prayers whose Adhan time has not yet arrived, while rewarding completed prayers and daily streaks with points and dignified Arabic encouragement.
-- **Authentic 15-Line Madani Mushaf & Daily Wird:** Full-screen distraction-free Madani Mushaf pages rendered on warm parchment (`#FAF5E4` light / `#121512` dark) with `Amiri Quran` Uthmani calligraphy, sage-green verse medallions, right-to-left horizontal swiping across all 604 pages, tap-to-reveal reading controls (Surah/Juz index & Daily Wird goal), offline page caching, and **automatic point rewards** (`+15` per page, `+40` Daily Wird bonus).
+- **Authentic 15-Line Madani Mushaf & Daily Wird:** Full-screen distraction-free Madani Mushaf pages rendered on warm parchment (`#FAF6EA` light / `#091512` dark) with `Scheherazade New` Uthmani calligraphy, right-to-left horizontal swiping across all 604 pages, tap-to-reveal reading controls (Surah/Juz index & Daily Wird goal), offline page caching, and **automatic point rewards** (`+15` per page, `+40` Daily Wird bonus).
 - **Interactive Hisn Al-Muslim Adhkar Cards:** Fetches the complete Hisn Al-Muslim collection with offline caching, presented as a 2-column category grid and horizontally swipeable Dua cards with a circular Tasbih progress ring and unified points.
-- **Executive Light & Dark Design + Native iOS Navigation:** Styled with `IBM Plex Sans Arabic`, custom 3D vector icons and rank badges, manual Light/Dark/System switching, calm damped acoustic UI feedback, and **native iOS `NativeTabs`** (`UITabBarController` with SF Symbols) alongside a floating glass tab bar on Android and Web.
+- **Banner-Matched Light & Dark Design + Native iOS Navigation:** Styled in Andalusian Emerald & Antique Gold with `Baloo Bhaijaan 2`, `MaterialCommunityIcons`, Dynamic Island-style points notices, independent Sound & Haptics controls, manual Light/Dark/System switching, and **native iOS `NativeTabs`** (`UITabBarController` with SF Symbols).
 
 ## Tech Stack
 

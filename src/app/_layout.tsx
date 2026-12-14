@@ -21,11 +21,13 @@ export default function RootLayout() {
   const isHydrated = useZadStore((state) => state.isHydrated);
 
   const [fontsLoaded, fontError] = useFonts({
-    IBMPlexSansArabic_400Regular: require('@/assets/fonts/IBMPlexSansArabic_400Regular.ttf'),
-    IBMPlexSansArabic_500Medium: require('@/assets/fonts/IBMPlexSansArabic_500Medium.ttf'),
-    IBMPlexSansArabic_600SemiBold: require('@/assets/fonts/IBMPlexSansArabic_600SemiBold.ttf'),
-    IBMPlexSansArabic_700Bold: require('@/assets/fonts/IBMPlexSansArabic_700Bold.ttf'),
-    AmiriQuran_400Regular: require('@/assets/fonts/AmiriQuran_400Regular.ttf'),
+    BalooBhaijaan2_400Regular: require('@/assets/fonts/BalooBhaijaan2_400Regular.ttf'),
+    BalooBhaijaan2_500Medium: require('@/assets/fonts/BalooBhaijaan2_500Medium.ttf'),
+    BalooBhaijaan2_600SemiBold: require('@/assets/fonts/BalooBhaijaan2_600SemiBold.ttf'),
+    BalooBhaijaan2_700Bold: require('@/assets/fonts/BalooBhaijaan2_700Bold.ttf'),
+    BalooBhaijaan2_800ExtraBold: require('@/assets/fonts/BalooBhaijaan2_800ExtraBold.ttf'),
+    ScheherazadeNew_400Regular: require('@/assets/fonts/ScheherazadeNew_400Regular.ttf'),
+    ScheherazadeNew_700Bold: require('@/assets/fonts/ScheherazadeNew_700Bold.ttf'),
   });
 
   useEffect(() => {
