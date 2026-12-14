@@ -27,8 +27,8 @@ export function AuroraBackdrop() {
           StyleSheet.absoluteFill,
           {
             backgroundColor: isDark
-              ? 'rgba(7, 22, 18, 0.72)'
-              : 'rgba(250, 246, 234, 0.68)',
+              ? 'rgba(7, 22, 18, 0.38)'
+              : 'rgba(250, 246, 234, 0.32)',
           },
         ]}
       />

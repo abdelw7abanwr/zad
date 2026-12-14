@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -51,6 +52,10 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'dark', label: 'داكن' },
   { value: 'system', label: 'تلقائي' },
 ];
+
+const WELCOME_DIORAMA = require('@/assets/images/welcome-3d-hero.jpg');
+const CHEST_3D = require('@/assets/images/chest-3d.jpg');
+const APP_ICON_3D = require('@/assets/images/icon.png');
 
 export default function ProfileScreen() {
   const { theme, isDark, themePreference, setThemePreference, toggleLightDark } =
@@ -244,129 +249,167 @@ export default function ProfileScreen() {
           ListHeaderComponent={
             <View style={styles.headerSections}>
 
-              {/* Identity Summary */}
+              {/* 3D Diorama Identity Hero Card */}
               <GlassSurface
                 variant="surface"
                 radius={Radius.xl}
                 style={styles.heroCard}>
-                <View style={styles.identityTop}>
-                  <View style={styles.rankBadgeBox}>
-                    <RankBadge3D tier={rank.tier} size={56} />
-                    <Text style={[styles.rankText, { color: theme.gold }]}>
-                      {rank.title}
-                    </Text>
-                  </View>
-
-                  <View style={styles.identityTextCol}>
-                    <Text
-                      style={[styles.fullName, { color: theme.textPrimary }]}>
-                      {profile.fullName}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.identitySub,
-                        { color: theme.textSecondary },
-                      ]}>
-                      {isFemale ? 'أنثى' : 'ذكر'} •{' '}
-                      {formatArabicDate(profile.birthDate)}
-                      {age !== null ? ` (${age} سنة)` : ''}
-                    </Text>
-                  </View>
+                {/* 3D Miniature Andalusian Banner Strip */}
+                <View style={styles.heroDioramaStrip}>
+                  <Image
+                    source={WELCOME_DIORAMA}
+                    style={styles.heroDioramaImg}
+                    contentFit="cover"
+                    alt=""
+                    accessible={false}
+                  />
+                  <View style={[StyleSheet.absoluteFill, styles.heroDioramaTint]} />
                 </View>
 
-                <View
-                  style={[styles.divider, { backgroundColor: theme.border }]}
-                />
+                <View style={styles.heroInnerPad}>
+                  <View style={styles.identityTop}>
+                    <View style={styles.rankBadgeBox}>
+                      <View
+                        style={[
+                          styles.rankPedestal3D,
+                          { backgroundColor: isDark ? '#05221B' : '#B9923F' },
+                        ]}>
+                        <RankBadge3D tier={rank.tier} size={56} />
+                      </View>
+                      <Text style={[styles.rankText, { color: theme.gold }]}>
+                        {rank.title}
+                      </Text>
+                    </View>
 
-                {/* Key Metrics Row with 3D Sculpted Icons & Hairline Dividers */}
-                <View
-                  style={[
-                    styles.metricsBox,
-                    {
-                      backgroundColor: theme.surfaceMuted,
-                      borderColor: theme.border,
-                    },
-                  ]}>
-                  <View style={styles.metricCell}>
-                    <Coin3D size={28} />
-                    <Text style={[styles.metricNum, { color: theme.gold }]}>
-                      {totalPoints}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.metricLabel,
-                        { color: theme.textSecondary },
-                      ]}>
-                      النقاط
-                    </Text>
+                    <View style={styles.identityTextCol}>
+                      <Text
+                        style={[styles.fullName, { color: theme.textPrimary }]}>
+                        {profile.fullName}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.identitySub,
+                          { color: theme.textSecondary },
+                        ]}>
+                        {isFemale ? 'أنثى' : 'ذكر'}،{' '}
+                        {formatArabicDate(profile.birthDate)}
+                        {age !== null ? ` (${age} سنة)` : ''}
+                      </Text>
+                    </View>
                   </View>
-                  <View
-                    style={[
-                      styles.metricDivider,
-                      { backgroundColor: theme.border },
-                    ]}
-                  />
-                  <View style={styles.metricCell}>
-                    <TrophyBadge3D size={28} claimed={totalPrayersCount > 0} />
-                    <Text
-                      style={[styles.metricNum, { color: theme.textPrimary }]}>
-                      {totalPrayersCount}
-                    </Text>
-                    <Text
+
+                  {/* 4 Chunky 3D Sculpted Metric Pedestals */}
+                  <View style={styles.metricsGrid3D}>
+                    <View
                       style={[
-                        styles.metricLabel,
-                        { color: theme.textSecondary },
+                        styles.metricCard3D,
+                        {
+                          backgroundColor: theme.surfaceMuted,
+                          borderColor: theme.gold,
+                          borderBottomColor: isDark ? '#5C4212' : '#C9A44C',
+                        },
                       ]}>
-                      الصلوات
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.metricDivider,
-                      { backgroundColor: theme.border },
-                    ]}
-                  />
-                  <View style={styles.metricCell}>
-                    <MushafIcon3D size={28} />
-                    <Text
-                      style={[styles.metricNum, { color: theme.textPrimary }]}>
-                      {totalQuranPagesCount}
-                    </Text>
-                    <Text
+                      <Coin3D size={28} />
+                      <Text style={[styles.metricNum, { color: theme.gold }]}>
+                        {totalPoints}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.metricLabel,
+                          { color: theme.textSecondary },
+                        ]}>
+                        النقاط
+                      </Text>
+                    </View>
+
+                    <View
                       style={[
-                        styles.metricLabel,
-                        { color: theme.textSecondary },
+                        styles.metricCard3D,
+                        {
+                          backgroundColor: theme.surfaceMuted,
+                          borderColor: theme.border,
+                          borderBottomColor: isDark ? '#04120F' : '#CFC3AA',
+                        },
                       ]}>
-                      القرآن
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.metricDivider,
-                      { backgroundColor: theme.border },
-                    ]}
-                  />
-                  <View style={styles.metricCell}>
-                    <AdhkarIcon3D size={28} />
-                    <Text
-                      style={[styles.metricNum, { color: theme.textPrimary }]}>
-                      {totalAdhkarCount}
-                    </Text>
-                    <Text
+                      <TrophyBadge3D
+                        size={28}
+                        claimed={totalPrayersCount > 0}
+                      />
+                      <Text
+                        style={[
+                          styles.metricNum,
+                          { color: theme.textPrimary },
+                        ]}>
+                        {totalPrayersCount}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.metricLabel,
+                          { color: theme.textSecondary },
+                        ]}>
+                        الصلوات
+                      </Text>
+                    </View>
+
+                    <View
                       style={[
-                        styles.metricLabel,
-                        { color: theme.textSecondary },
+                        styles.metricCard3D,
+                        {
+                          backgroundColor: theme.surfaceMuted,
+                          borderColor: theme.border,
+                          borderBottomColor: isDark ? '#04120F' : '#CFC3AA',
+                        },
                       ]}>
-                      الأذكار
-                    </Text>
+                      <MushafIcon3D size={28} />
+                      <Text
+                        style={[
+                          styles.metricNum,
+                          { color: theme.textPrimary },
+                        ]}>
+                        {totalQuranPagesCount}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.metricLabel,
+                          { color: theme.textSecondary },
+                        ]}>
+                        القرآن
+                      </Text>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.metricCard3D,
+                        {
+                          backgroundColor: theme.surfaceMuted,
+                          borderColor: theme.border,
+                          borderBottomColor: isDark ? '#04120F' : '#CFC3AA',
+                        },
+                      ]}>
+                      <AdhkarIcon3D size={28} />
+                      <Text
+                        style={[
+                          styles.metricNum,
+                          { color: theme.textPrimary },
+                        ]}>
+                        {totalAdhkarCount}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.metricLabel,
+                          { color: theme.textSecondary },
+                        ]}>
+                        الأذكار
+                      </Text>
+                    </View>
                   </View>
+
+                  <Text
+                    style={[styles.streakSummary, { color: theme.textMuted }]}>
+                    الأيام المكتملة (5/5): {claimedChests.length} | السلسلة
+                    الحالية: {currentStreak} يوم
+                  </Text>
                 </View>
-
-                <Text
-                  style={[styles.streakSummary, { color: theme.textMuted }]}>
-                  الأيام المكتملة (5/5): {claimedChests.length} • السلسلة
-                  الحالية: {currentStreak} يوم
-                </Text>
               </GlassSurface>
 
               {/* Appearance & Sound Settings */}
@@ -608,14 +651,27 @@ export default function ProfileScreen() {
                 </Pressable>
               </GlassSurface>
 
-              {/* Sadaqah Jariyah Dedication Card */}
+              {/* Sadaqah Jariyah Dedication Card with 3D Treasure Chest */}
               <GlassSurface
                 variant="surface"
                 radius={Radius.xl}
                 style={[
                   styles.sadaqahCard,
-                  { borderColor: theme.gold, borderWidth: 1.2 },
+                  {
+                    borderColor: theme.gold,
+                    borderBottomColor: isDark ? '#5C4212' : '#B9923F',
+                  },
                 ]}>
+                <View style={styles.sadaqahChestMedallion}>
+                  <Image
+                    source={CHEST_3D}
+                    style={styles.sadaqahChestImg}
+                    contentFit="cover"
+                    alt="صندوق الصدقة الجارية ثلاثي الأبعاد"
+                    accessibilityLabel="صندوق الصدقة الجارية ثلاثي الأبعاد"
+                  />
+                </View>
+
                 <View
                   style={[
                     styles.sadaqahBadge,
@@ -623,7 +679,7 @@ export default function ProfileScreen() {
                   ]}>
                   <MaterialCommunityIcons
                     name="heart-outline"
-                    size={18}
+                    size={16}
                     color={theme.gold}
                   />
                   <Text style={[styles.sadaqahBadgeText, { color: theme.gold }]}>
@@ -678,13 +734,31 @@ export default function ProfileScreen() {
 
               {/* Open Source, Free, Ad-Free & Developer Credit Footer */}
               <View style={styles.creditsFooter}>
-                <Text
+                <View
                   style={[
-                    styles.openSourceLine,
-                    { color: theme.textSecondary },
+                    styles.footerBrandPill,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(11, 33, 27, 0.92)'
+                        : 'rgba(255, 252, 245, 0.94)',
+                      borderColor: theme.border,
+                    },
                   ]}>
-                  المشروع مفتوح المصدر، مجاني بالكامل وبدون إعلانات
-                </Text>
+                  <Image
+                    source={APP_ICON_3D}
+                    style={styles.footerMiniIcon}
+                    contentFit="cover"
+                    alt="شعار تطبيق زاد"
+                    accessibilityLabel="شعار تطبيق زاد"
+                  />
+                  <Text
+                    style={[
+                      styles.openSourceLine,
+                      { color: theme.textSecondary },
+                    ]}>
+                    المشروع مفتوح المصدر، مجاني بالكامل وبدون إعلانات
+                  </Text>
+                </View>
 
                 <View style={styles.creditsLinksRow}>
                   <Pressable
@@ -822,7 +896,25 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   heroCard: {
-    padding: Spacing.xl,
+    padding: 0,
+  },
+  heroDioramaStrip: {
+    width: '100%',
+    height: 98,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  heroDioramaImg: {
+    width: '100%',
+    height: '100%',
+  },
+  heroDioramaTint: {
+    backgroundColor: 'rgba(8, 52, 42, 0.16)',
+  },
+  heroInnerPad: {
+    paddingHorizontal: Spacing.xl,
+    paddingBottom: Spacing.xl,
+    paddingTop: Spacing.sm,
     gap: Spacing.md,
   },
   identityTop: {
@@ -830,11 +922,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.md,
+    marginTop: -30,
   },
   identityTextCol: {
     flex: 1,
     alignItems: 'flex-end',
     gap: 2,
+    paddingTop: 28,
   },
   fullName: {
     fontFamily: AppFonts.bold,
@@ -850,6 +944,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
+  rankPedestal3D: {
+    borderRadius: 30,
+    paddingBottom: 4,
+  },
   rankText: {
     fontFamily: AppFonts.bold,
     fontSize: 11,
@@ -858,22 +956,18 @@ const styles = StyleSheet.create({
     height: 1,
     width: '100%',
   },
-  metricsBox: {
+  metricsGrid3D: {
     flexDirection: 'row-reverse',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.xs,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
+    gap: 8,
   },
-  metricDivider: {
-    width: 1,
-    height: 44,
-  },
-  metricCell: {
+  metricCard3D: {
     flex: 1,
     alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: Radius.md,
+    borderWidth: 1.3,
+    borderBottomWidth: 3.5,
     gap: 3,
   },
   metricNum: {
@@ -1019,9 +1113,11 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   legalIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.sm,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(184, 146, 62, 0.36)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1034,6 +1130,19 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     alignItems: 'center',
     gap: Spacing.sm,
+  },
+  sadaqahChestMedallion: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 2.5,
+    borderColor: '#F2D583',
+    overflow: 'hidden',
+    marginBottom: 2,
+  },
+  sadaqahChestImg: {
+    width: '100%',
+    height: '100%',
   },
   sadaqahBadge: {
     flexDirection: 'row-reverse',
@@ -1080,6 +1189,20 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingTop: Spacing.xs,
     paddingBottom: Spacing.md,
+  },
+  footerBrandPill: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radius.pill,
+    borderWidth: 1.2,
+  },
+  footerMiniIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
   },
   openSourceLine: {
     fontFamily: AppFonts.semiBold,

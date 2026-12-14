@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AnimatedSplashOverlay } from '@/components/AnimatedSplashOverlay';
 import { DynamicIslandNotice } from '@/components/DynamicIslandNotice';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useZadStore } from '@/store/useZadStore';
@@ -63,6 +64,7 @@ export default function RootLayout() {
             />
           </Stack>
           <DynamicIslandNotice />
+          <AnimatedSplashOverlay />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
