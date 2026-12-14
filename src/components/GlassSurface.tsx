@@ -29,7 +29,16 @@ export function GlassSurface({
   if (variant === 'surface') {
     const bg =
       tintColor ??
-      (intensity === 'subtle' ? theme.surfaceMuted : theme.surface);
+      (intensity === 'subtle'
+        ? theme.surfaceMuted
+        : isDark
+          ? 'rgba(11, 33, 27, 0.94)'
+          : 'rgba(255, 252, 245, 0.96)');
+    const borderCol = isDark
+      ? 'rgba(222, 192, 116, 0.22)'
+      : 'rgba(184, 146, 62, 0.28)';
+    const ledgeCol = isDark ? '#04120F' : '#D3C7AE';
+
     return (
       <View
         style={[
@@ -37,9 +46,10 @@ export function GlassSurface({
           {
             borderRadius: radius,
             backgroundColor: bg,
-            borderColor: theme.border,
+            borderColor: borderCol,
+            borderBottomColor: ledgeCol,
             shadowColor: theme.shadowColor,
-            shadowOpacity: isDark ? 0.22 : 0.05,
+            shadowOpacity: isDark ? 0.3 : 0.1,
           },
           style,
         ]}>
@@ -96,8 +106,9 @@ export function GlassSurface({
           borderRadius: radius,
           backgroundColor: fillColor,
           borderColor: theme.glassBorder,
+          borderBottomColor: isDark ? '#04120F' : '#CFC3AA',
           shadowColor: theme.shadowColor,
-          shadowOpacity: isDark ? 0.28 : 0.07,
+          shadowOpacity: isDark ? 0.32 : 0.12,
         },
         webGlassStyle,
         style,
@@ -109,17 +120,19 @@ export function GlassSurface({
 
 const styles = StyleSheet.create({
   surfaceBase: {
-    borderWidth: 1,
+    borderWidth: 1.4,
+    borderBottomWidth: 3.8,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 10,
+    elevation: 4,
   },
   glassBase: {
-    borderWidth: 1,
+    borderWidth: 1.3,
+    borderBottomWidth: 3.2,
     overflow: 'hidden',
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 16,
-    elevation: 4,
+    elevation: 5,
   },
 });

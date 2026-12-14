@@ -131,10 +131,19 @@ export default function ProfileScreen() {
         style={[
           styles.scheduleRow,
           {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            borderTopWidth: isFirst ? 1 : 0,
-            borderBottomWidth: 1,
+            backgroundColor: isDark
+              ? 'rgba(11, 33, 27, 0.94)'
+              : 'rgba(255, 252, 245, 0.96)',
+            borderColor: isDark
+              ? 'rgba(222, 192, 116, 0.22)'
+              : 'rgba(184, 146, 62, 0.28)',
+            borderTopWidth: isFirst ? 1.4 : 0,
+            borderBottomWidth: isLast ? 3.8 : 1,
+            borderBottomColor: isLast
+              ? isDark
+                ? '#04120F'
+                : '#D3C7AE'
+              : theme.border,
             borderTopLeftRadius: isFirst ? Radius.lg : 0,
             borderTopRightRadius: isFirst ? Radius.lg : 0,
             borderBottomLeftRadius: isLast ? Radius.lg : 0,
@@ -494,6 +503,8 @@ export default function ProfileScreen() {
                   styles.editButton,
                   {
                     backgroundColor: theme.primary,
+                    borderColor: '#F2D583',
+                    borderBottomColor: '#05221B',
                     opacity: pressed ? 0.88 : 1,
                   },
                 ]}>
@@ -978,12 +989,14 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
   },
   editButton: {
-    minHeight: 50,
+    minHeight: 52,
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
     borderRadius: Radius.md,
+    borderWidth: 1.4,
+    borderBottomWidth: 4,
   },
   editButtonText: {
     fontFamily: AppFonts.bold,
@@ -1048,9 +1061,10 @@ const styles = StyleSheet.create({
   supportButton: {
     marginTop: Spacing.sm,
     width: '100%',
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: Radius.md,
-    borderWidth: 1.2,
+    borderWidth: 1.4,
+    borderBottomWidth: 3.8,
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1086,7 +1100,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: Radius.pill,
-    borderWidth: 1,
+    borderWidth: 1.2,
+    borderBottomWidth: 3,
   },
   creditPillText: {
     fontFamily: AppFonts.semiBold,

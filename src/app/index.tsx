@@ -162,20 +162,44 @@ export default function OnboardingScreen() {
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
-            {/* Dignified Brand Header */}
+            {/* 3D Diorama Welcome Hero Showcase */}
             <View style={styles.header}>
+              <View
+                style={[
+                  styles.dioramaFrame,
+                  {
+                    borderColor: theme.gold,
+                    borderBottomColor: isDark ? '#04120F' : '#B9923F',
+                  },
+                ]}>
+                <Image
+                  source={require('@/assets/images/welcome-3d-hero.jpg')}
+                  style={styles.dioramaImage}
+                  contentFit="cover"
+                  alt="عالم تطبيق زاد ثلاثي الأبعاد"
+                  accessibilityLabel="عالم تطبيق زاد ثلاثي الأبعاد"
+                />
+              </View>
+
               <Image
                 source={require('@/assets/images/icon.png')}
-                style={[styles.logoImage, { borderColor: theme.gold }]}
+                style={[
+                  styles.logoImage,
+                  {
+                    borderColor: '#F2D583',
+                    backgroundColor: '#0B4639',
+                  },
+                ]}
                 contentFit="cover"
+                alt="شعار تطبيق زاد"
                 accessibilityLabel="شعار تطبيق زاد"
               />
 
               <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
-                {isEditing ? 'تعديل البيانات الشخصية' : 'تطبيق زاد'}
+                {isEditing ? 'تعديل البيانات الشخصية' : 'مرحباً بك في زاد'}
               </Text>
               <Text style={[styles.appSubtitle, { color: theme.textSecondary }]}>
-                متابعة الصلوات اليومية، المصحف الشريف، والأذكار
+                رحلتك اليومية للمحافظة على الصلوات والمصحف والأذكار
               </Text>
             </View>
 
@@ -363,7 +387,11 @@ export default function OnboardingScreen() {
                   }}
                   style={[
                     styles.ctaButton,
-                    { backgroundColor: theme.primary },
+                    {
+                      backgroundColor: theme.primary,
+                      borderColor: '#F2D583',
+                      borderBottomColor: '#05221B',
+                    },
                   ]}>
                   <Text
                     style={[styles.ctaText, { color: theme.textOnPrimary }]}>
@@ -434,14 +462,27 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: Spacing.xxl,
+    marginBottom: Spacing.xl,
+  },
+  dioramaFrame: {
+    width: '100%',
+    height: 158,
+    borderRadius: Radius.xl,
+    borderWidth: 2,
+    borderBottomWidth: 4.5,
+    overflow: 'hidden',
+  },
+  dioramaImage: {
+    width: '100%',
+    height: '100%',
   },
   logoImage: {
-    width: 78,
-    height: 78,
-    borderRadius: Radius.lg,
-    borderWidth: 1.5,
-    marginBottom: Spacing.md,
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+    borderWidth: 2.5,
+    marginTop: -38,
+    marginBottom: Spacing.sm,
   },
   appTitle: {
     fontFamily: AppFonts.bold,
@@ -489,13 +530,14 @@ const styles = StyleSheet.create({
   },
   genderOption: {
     flex: 1,
-    minHeight: 50,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
     borderRadius: Radius.md,
     borderWidth: 1.5,
+    borderBottomWidth: 3.5,
   },
   genderText: {
     fontFamily: AppFonts.bold,
@@ -521,8 +563,10 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   ctaButton: {
-    minHeight: 52,
+    minHeight: 54,
     borderRadius: Radius.md,
+    borderWidth: 1.4,
+    borderBottomWidth: 4.5,
     alignItems: 'center',
     justifyContent: 'center',
   },

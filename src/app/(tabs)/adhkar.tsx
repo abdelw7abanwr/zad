@@ -29,6 +29,7 @@ import {
   AdhkarCardBackground,
   AdhkarCardLineArt,
 } from '@/components/AdhkarArtwork';
+import { AuroraBackdrop } from '@/components/AuroraBackdrop';
 import { BurstEvent, CandyBurstOverlay } from '@/components/CandyBurstOverlay';
 import { GlassSurface } from '@/components/GlassSurface';
 import { Coin3D } from '@/components/Icons3D';
@@ -272,6 +273,8 @@ export default function AdhkarScreen() {
           pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
         ]}>
         <AdhkarCardBackground kind={category.artKind} uid={category.id} />
+        <View pointerEvents="none" style={styles.tileTopGloss} />
+        <View pointerEvents="none" style={styles.tileBottomBevel} />
         <AdhkarCardLineArt kind={category.artKind} wide={wide} />
 
         {/* Subtle progress pill only if started or completed */}
@@ -455,6 +458,7 @@ export default function AdhkarScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
+      <AuroraBackdrop />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}>
@@ -719,23 +723,44 @@ const styles = StyleSheet.create({
   },
   wideTile: {
     width: '100%',
-    height: 118,
-    borderRadius: 12,
+    height: 122,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     overflow: 'hidden',
     position: 'relative',
     justifyContent: 'flex-end',
   },
   pairRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   halfTile: {
     flex: 1,
-    height: 124,
-    borderRadius: 12,
+    height: 128,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     overflow: 'hidden',
     position: 'relative',
     justifyContent: 'flex-end',
+  },
+  tileTopGloss: {
+    position: 'absolute',
+    top: 4,
+    left: 16,
+    right: 16,
+    height: 12,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  tileBottomBevel: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 5,
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
   },
   halfPlaceholder: {
     flex: 1,
