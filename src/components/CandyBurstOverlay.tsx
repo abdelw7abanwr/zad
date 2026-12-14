@@ -27,12 +27,12 @@ interface CandyBurstOverlayProps {
 }
 
 const PARTICLE_COLORS = [
-  '#C8A862',
-  '#0E5A47',
-  '#2EA382',
-  '#D4B06A',
-  '#9B752E',
-  '#1F7A61',
+  '#C99522',
+  '#3E6F29',
+  '#68A850',
+  '#E0B54F',
+  '#8C6616',
+  '#528B38',
 ];
 
 const PARTICLES = Array.from({ length: 14 }, (_, index) => {

@@ -166,12 +166,15 @@ export function PrayerMapNode({
           accessibilityRole="button"
           accessibilityLabel={`صلاة ${prayer.nameAr} الساعة ${timeLabelAr} ${statusText}`}>
           <Animated.View style={[styles.orbContainer, orbAnimStyle]}>
-            {/* 3D Sculpted Coin/Medallion Rim + Depth Pedestal */}
             <View
               style={[
                 styles.medallionDepth,
                 {
-                  backgroundColor: isLocked ? theme.border : '#063226',
+                  backgroundColor: isLocked
+                    ? theme.border
+                    : theme.isDark
+                      ? '#102413'
+                      : '#274919',
                 },
               ]}>
               <View
@@ -186,7 +189,7 @@ export function PrayerMapNode({
                 <PrayerGlyph3D
                   prayerKey={prayer.key}
                   state={glyphState}
-                  size={38}
+                  size={30}
                 />
               </View>
             </View>

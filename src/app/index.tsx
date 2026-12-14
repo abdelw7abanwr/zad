@@ -17,7 +17,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuroraBackdrop } from '@/components/AuroraBackdrop';
 import { DateOfBirthPicker } from '@/components/DateOfBirthPicker';
@@ -39,6 +39,7 @@ function isValidTwoPartName(name: string): boolean {
 
 export default function OnboardingScreen() {
   const { theme, isDark, toggleLightDark } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const isEditing = edit === '1';
@@ -103,7 +104,57 @@ export default function OnboardingScreen() {
     <View style={styles.root}>
       <AuroraBackdrop />
 
-      <SafeAreaView style={styles.safeArea}>
+      {/* Unified Olive-Green Top Bar */}
+      <View
+        style={[
+          styles.solidTopBar,
+          {
+            backgroundColor: theme.headerBg,
+            paddingTop: insets.top + 8,
+          },
+        ]}>
+        <View style={styles.topBarInner}>
+          <View style={styles.topSideLeft}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'
+              }
+              onPress={() => {
+                playSound('tap');
+                void toggleLightDark();
+              }}
+              style={styles.topIconHit}>
+              <Ionicons
+                name={isDark ? 'sunny-outline' : 'moon-outline'}
+                size={20}
+                color="#FFFFFF"
+              />
+            </Pressable>
+          </View>
+
+          <Text style={styles.topBarTitle}>
+            {isEditing ? 'تعديل البيانات' : 'زاد'}
+          </Text>
+
+          <View style={styles.topSideRight}>
+            {isEditing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="العودة"
+                onPress={() => {
+                  playSound('tap');
+                  router.back();
+                }}
+                style={styles.topIconHit}>
+                <Ionicons name="arrow-forward" size={21} color="#FFFFFF" />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.safeArea}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.flex}>
@@ -111,62 +162,6 @@ export default function OnboardingScreen() {
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
-            {/* Top Utility Row */}
-            <View style={styles.topRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
-                onPress={() => {
-                  playSound('tap');
-                  void toggleLightDark();
-                }}
-                style={({ pressed }) => [
-                  styles.themeToggleBtn,
-                  {
-                    backgroundColor: theme.surface,
-                    borderColor: theme.border,
-                  },
-                  pressed && { opacity: 0.78 },
-                ]}>
-                <Ionicons
-                  name={isDark ? 'sunny-outline' : 'moon-outline'}
-                  size={18}
-                  color={theme.textPrimary}
-                />
-                <Text
-                  style={[styles.themeToggleText, { color: theme.textPrimary }]}>
-                  {isDark ? 'فاتح' : 'داكن'}
-                </Text>
-              </Pressable>
-
-              {isEditing ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="العودة"
-                  onPress={() => {
-                    playSound('tap');
-                    router.back();
-                  }}
-                  style={({ pressed }) => [
-                    styles.backBtn,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.border,
-                    },
-                    pressed && { opacity: 0.78 },
-                  ]}>
-                  <Text style={[styles.themeToggleText, { color: theme.textPrimary }]}>
-                    رجوع
-                  </Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={18}
-                    color={theme.textPrimary}
-                  />
-                </Pressable>
-              ) : null}
-            </View>
-
             {/* Dignified Brand Header */}
             <View style={styles.header}>
               <Image
@@ -379,7 +374,7 @@ export default function OnboardingScreen() {
             </GlassSurface>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
@@ -403,33 +398,39 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  topRow: {
+  solidTopBar: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 12,
+  },
+  topBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: Spacing.xl,
+    maxWidth: 500,
+    width: '100%',
+    alignSelf: 'center',
+    minHeight: 36,
   },
-  themeToggleBtn: {
-    flexDirection: 'row',
+  topSideLeft: {
+    width: 44,
+    alignItems: 'flex-start',
+  },
+  topSideRight: {
+    width: 44,
+    alignItems: 'flex-end',
+  },
+  topBarTitle: {
+    flex: 1,
+    fontFamily: AppFonts.bold,
+    fontSize: 18,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  topIconHit: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  themeToggleText: {
-    fontFamily: AppFonts.semiBold,
-    fontSize: 13,
+    justifyContent: 'center',
   },
   header: {
     alignItems: 'center',

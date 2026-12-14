@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuroraBackdrop } from '@/components/AuroraBackdrop';
 import { formatArabicDate } from '@/components/DateOfBirthPicker';
@@ -52,7 +52,9 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 ];
 
 export default function ProfileScreen() {
-  const { theme, themePreference, setThemePreference } = useAppTheme();
+  const { theme, isDark, themePreference, setThemePreference, toggleLightDark } =
+    useAppTheme();
+  const insets = useSafeAreaInsets();
 
   const profile = useZadStore((state) => state.profile);
   const totalPoints = useZadStore((state) => state.totalPoints);
@@ -171,7 +173,47 @@ export default function ProfileScreen() {
     <View style={styles.root}>
       <AuroraBackdrop />
 
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View style={styles.safeArea}>
+        {/* Unified Olive-Green Top Header Bar */}
+        <View
+          style={[
+            styles.solidTopBar,
+            {
+              backgroundColor: theme.headerBg,
+              paddingTop: insets.top + 8,
+            },
+          ]}>
+          <View style={styles.topBarInner}>
+            <View style={styles.topSideLeft}>
+              <View style={styles.headerPointsPill}>
+                <Coin3D size={16} />
+                <Text style={styles.headerPointsText}>{totalPoints}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.topBarTitle}>الملف الشخصي</Text>
+
+            <View style={styles.topSideRight}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'
+                }
+                onPress={() => {
+                  playSound('tap');
+                  void toggleLightDark();
+                }}
+                style={styles.topIconHit}>
+                <Ionicons
+                  name={isDark ? 'sunny-outline' : 'moon-outline'}
+                  size={20}
+                  color="#FFFFFF"
+                />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
         <FlatList
           data={PRAYERS}
           keyExtractor={(p) => p.key}
@@ -180,9 +222,6 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.headerSections}>
-              <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
-                الملف الشخصي
-              </Text>
 
               {/* Identity Summary */}
               <GlassSurface
@@ -430,7 +469,7 @@ export default function ProfileScreen() {
             </View>
           }
         />
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
@@ -442,9 +481,57 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+  solidTopBar: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 12,
+  },
+  topBarInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    maxWidth: 500,
+    width: '100%',
+    alignSelf: 'center',
+    minHeight: 36,
+  },
+  topSideLeft: {
+    width: 82,
+    alignItems: 'flex-start',
+  },
+  topSideRight: {
+    width: 82,
+    alignItems: 'flex-end',
+  },
+  topBarTitle: {
+    flex: 1,
+    fontFamily: AppFonts.bold,
+    fontSize: 18,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  headerPointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  headerPointsText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 13,
+    color: '#FFFFFF',
+  },
+  topIconHit: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scrollContent: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingTop: Spacing.lg,
     paddingBottom: 124,
     maxWidth: 488,
     width: '100%',
@@ -453,12 +540,6 @@ const styles = StyleSheet.create({
   headerSections: {
     gap: Spacing.lg,
     marginBottom: Spacing.sm,
-  },
-  screenTitle: {
-    fontFamily: AppFonts.bold,
-    fontSize: 24,
-    textAlign: 'right',
-    paddingHorizontal: Spacing.xs,
   },
   heroCard: {
     padding: Spacing.xl,

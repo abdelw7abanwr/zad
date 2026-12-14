@@ -17,7 +17,7 @@ import Animated, {
   withSequence,
   withSpring,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { AuroraBackdrop } from '@/components/AuroraBackdrop';
@@ -71,6 +71,7 @@ interface ToastState {
 export default function PrayerMapScreen() {
   const { theme, isDark, toggleLightDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const mapWidth = Math.min(windowWidth - 24, 460);
 
@@ -455,195 +456,151 @@ export default function PrayerMapScreen() {
     <View style={styles.root}>
       <AuroraBackdrop />
 
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        {/* Floating Translucent Apple Material Header */}
-        <View style={styles.hudContainer}>
-          <GlassSurface
-            variant="glass"
-            intensity="strong"
-            radius={Radius.xl}
-            style={styles.hudCard}>
-            <View style={styles.hudTopRow}>
-              <View style={styles.hudLeftControls}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="الانتقال إلى اليوم الحالي"
-                  onPress={() => {
-                    playSound('tap');
-                    listRef.current?.scrollToEnd({ animated: true });
-                  }}
-                  style={[
-                    styles.iconBtn,
-                    {
-                      backgroundColor: theme.surfaceMuted,
-                      borderColor: theme.border,
-                    },
-                  ]}>
-                  <Ionicons
-                    name="today-outline"
-                    size={18}
-                    color={theme.primary}
-                  />
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'
-                  }
-                  onPress={() => {
-                    playSound('tap');
-                    void toggleLightDark();
-                  }}
-                  style={[
-                    styles.iconBtn,
-                    {
-                      backgroundColor: theme.surfaceMuted,
-                      borderColor: theme.border,
-                    },
-                  ]}>
-                  <Ionicons
-                    name={isDark ? 'sunny-outline' : 'moon-outline'}
-                    size={18}
-                    color={theme.textPrimary}
-                  />
-                </Pressable>
-
-                <Animated.View style={pointsPillStyle}>
-                  <View
-                    style={[
-                      styles.pointsChip,
-                      {
-                        backgroundColor: theme.goldSoft,
-                        borderColor: theme.gold,
-                      },
-                    ]}>
-                    <Coin3D size={20} />
-                    <Text
-                      style={[
-                        styles.pointsValue,
-                        { color: theme.textPrimary },
-                      ]}>
-                      {totalPoints}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.pointsUnit,
-                        { color: theme.textSecondary },
-                      ]}>
-                      نقطة
-                    </Text>
-                  </View>
-                </Animated.View>
+      <View style={styles.safeArea}>
+        {/* Unified Olive-Green Top Header Bar */}
+        <View
+          style={[
+            styles.solidTopBar,
+            {
+              backgroundColor: theme.headerBg,
+              paddingTop: insets.top + 8,
+            },
+          ]}>
+          <View style={styles.topBarInner}>
+            <Animated.View style={[styles.topSideLeft, pointsPillStyle]}>
+              <View style={styles.headerPointsPill}>
+                <Coin3D size={16} />
+                <Text style={styles.headerPointsText}>{totalPoints}</Text>
               </View>
+            </Animated.View>
 
+            <Text style={styles.topBarTitle} numberOfLines={1}>
+              خريطة {firstName}
+            </Text>
+
+            <View style={styles.topSideRight}>
               <Pressable
-                onPress={() => {
-                  playSound('tab');
-                  router.push('/(tabs)/profile');
-                }}
-                style={styles.profileSummary}>
-                <Text
-                  style={[styles.greetingText, { color: theme.textPrimary }]}
-                  numberOfLines={1}>
-                  خريطة {firstName}
-                </Text>
-                <Text
-                  style={[styles.subGreeting, { color: theme.textSecondary }]}>
-                  الصلاة القادمة: {nextPrayerInfo.prayerNameAr} (
-                  {nextPrayerInfo.timeLabelAr})
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Daily Progress Strip */}
-            <View style={styles.progressSection}>
-              <View style={styles.progressHeader}>
-                <Text
-                  style={[styles.progressMeta, { color: theme.textSecondary }]}>
-                  المتبقي: {nextPrayerInfo.remainingAr}
-                </Text>
-                <Text
-                  style={[styles.progressMetaBold, { color: theme.primary }]}>
-                  فروض اليوم: {todayDoneCount} / {PRAYERS.length}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.progressTrack,
-                  { backgroundColor: theme.surfaceMuted },
-                ]}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${(todayDoneCount / PRAYERS.length) * 100}%`,
-                      backgroundColor: theme.primary,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-          </GlassSurface>
-
-          {/* Formal Notification Toast */}
-          {toast ? (
-            <Animated.View
-              entering={FadeInUp.duration(220)}
-              exiting={FadeOutUp.duration(180)}
-              style={styles.toastWrap}>
-              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="الانتقال إلى اليوم الحالي"
                 onPress={() => {
                   playSound('tap');
-                  setToast(null);
-                }}>
-                <GlassSurface
-                  variant="glass"
-                  intensity="strong"
-                  radius={Radius.lg}
-                  style={[
-                    styles.toastCard,
-                    {
-                      borderColor:
-                        toast.variant === 'locked'
-                          ? theme.gold
-                          : theme.primary,
-                    },
-                  ]}>
-                  <View style={styles.toastTextWrap}>
-                    <Text
-                      style={[
-                        styles.toastTitle,
-                        {
-                          color:
-                            toast.variant === 'locked'
-                              ? theme.gold
-                              : theme.primary,
-                        },
-                      ]}>
-                      {toast.title}
-                    </Text>
-                    <Text
-                      style={[styles.toastBody, { color: theme.textPrimary }]}>
-                      {toast.body}
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name={
-                      toast.variant === 'locked'
-                        ? 'time-outline'
-                        : 'checkmark-circle-outline'
-                    }
-                    size={22}
-                    color={
-                      toast.variant === 'locked' ? theme.gold : theme.primary
-                    }
-                  />
-                </GlassSurface>
+                  listRef.current?.scrollToEnd({ animated: true });
+                }}
+                style={styles.topIconHit}>
+                <Ionicons name="today-outline" size={20} color="#FFFFFF" />
               </Pressable>
-            </Animated.View>
-          ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'
+                }
+                onPress={() => {
+                  playSound('tap');
+                  void toggleLightDark();
+                }}
+                style={styles.topIconHit}>
+                <Ionicons
+                  name={isDark ? 'sunny-outline' : 'moon-outline'}
+                  size={20}
+                  color="#FFFFFF"
+                />
+              </Pressable>
+            </View>
+          </View>
         </View>
+
+        {/* Compact Calm Sub-header Strip for Next Prayer & Today Progress */}
+        <View
+          style={[
+            styles.subStrip,
+            {
+              backgroundColor: theme.surface,
+              borderBottomColor: theme.border,
+            },
+          ]}>
+          <View style={styles.subStripInner}>
+            <View style={styles.progressHeader}>
+              <Text
+                style={[styles.progressMeta, { color: theme.textSecondary }]}>
+                القادم: {nextPrayerInfo.prayerNameAr} ({nextPrayerInfo.timeLabelAr}) • المتبقي {nextPrayerInfo.remainingAr}
+              </Text>
+              <Text style={[styles.progressMetaBold, { color: theme.primary }]}>
+                اليوم: {todayDoneCount}/{PRAYERS.length}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.progressTrack,
+                { backgroundColor: theme.surfaceMuted },
+              ]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${(todayDoneCount / PRAYERS.length) * 100}%`,
+                    backgroundColor: theme.primary,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* Formal Notification Toast */}
+        {toast ? (
+          <Animated.View
+            entering={FadeInUp.duration(220)}
+            exiting={FadeOutUp.duration(180)}
+            style={styles.toastWrap}>
+            <Pressable
+              onPress={() => {
+                playSound('tap');
+                setToast(null);
+              }}>
+              <GlassSurface
+                variant="glass"
+                intensity="strong"
+                radius={Radius.lg}
+                style={[
+                  styles.toastCard,
+                  {
+                    borderColor:
+                      toast.variant === 'locked' ? theme.gold : theme.primary,
+                  },
+                ]}>
+                <View style={styles.toastTextWrap}>
+                  <Text
+                    style={[
+                      styles.toastTitle,
+                      {
+                        color:
+                          toast.variant === 'locked'
+                            ? theme.gold
+                            : theme.primary,
+                      },
+                    ]}>
+                    {toast.title}
+                  </Text>
+                  <Text style={[styles.toastBody, { color: theme.textPrimary }]}>
+                    {toast.body}
+                  </Text>
+                </View>
+                <Ionicons
+                  name={
+                    toast.variant === 'locked'
+                      ? 'time-outline'
+                      : 'checkmark-circle-outline'
+                  }
+                  size={22}
+                  color={
+                    toast.variant === 'locked' ? theme.gold : theme.primary
+                  }
+                />
+              </GlassSurface>
+            </Pressable>
+          </Animated.View>
+        ) : null}
 
         {/* Virtualized Upward Prayer Road */}
         <FlatList
@@ -686,7 +643,7 @@ export default function PrayerMapScreen() {
             </Pressable>
           }
         />
-      </SafeAreaView>
+      </View>
 
       <CandyBurstOverlay event={burstEvent} />
 
@@ -710,86 +667,86 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  hudContainer: {
+  solidTopBar: {
     paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.sm,
+    paddingBottom: 12,
     zIndex: 30,
-    maxWidth: 488,
-    width: '100%',
-    alignSelf: 'center',
   },
-  hudCard: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
-  },
-  hudTopRow: {
+  topBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
+    maxWidth: 500,
+    width: '100%',
+    alignSelf: 'center',
+    minHeight: 36,
   },
-  hudLeftControls: {
+  topSideLeft: {
+    width: 82,
+    alignItems: 'flex-start',
+  },
+  topSideRight: {
+    width: 82,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    justifyContent: 'flex-end',
+    gap: 2,
   },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+  topBarTitle: {
+    flex: 1,
+    fontFamily: AppFonts.bold,
+    fontSize: 18,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  headerPointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  headerPointsText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 13,
+    color: '#FFFFFF',
+  },
+  topIconHit: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pointsChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
+  subStrip: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 10,
   },
-  pointsValue: {
-    fontFamily: AppFonts.bold,
-    fontSize: 16,
-  },
-  pointsUnit: {
-    fontFamily: AppFonts.medium,
-    fontSize: 12,
-  },
-  profileSummary: {
-    flex: 1,
-    alignItems: 'flex-end',
-  },
-  greetingText: {
-    fontFamily: AppFonts.bold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  subGreeting: {
-    fontFamily: AppFonts.medium,
-    fontSize: 12,
-  },
-  progressSection: {
+  subStripInner: {
+    maxWidth: 488,
+    width: '100%',
+    alignSelf: 'center',
     gap: 6,
   },
   progressHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: Spacing.sm,
   },
   progressMeta: {
     fontFamily: AppFonts.medium,
     fontSize: 12,
+    flex: 1,
   },
   progressMetaBold: {
     fontFamily: AppFonts.bold,
     fontSize: 12,
   },
   progressTrack: {
-    height: 6,
+    height: 5,
     borderRadius: Radius.pill,
     overflow: 'hidden',
   },
@@ -798,9 +755,16 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   toastWrap: {
-    marginTop: Spacing.sm,
+    position: 'absolute',
+    top: 104,
+    left: Spacing.md,
+    right: Spacing.md,
+    zIndex: 50,
+    alignItems: 'center',
   },
   toastCard: {
+    width: '100%',
+    maxWidth: 460,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',

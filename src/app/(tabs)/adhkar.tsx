@@ -266,7 +266,7 @@ export default function AdhkarScreen() {
 
   if (!profile) return null;
 
-  const headerBarBg = isDark ? '#142B18' : '#3E6F29';
+  const headerBarBg = theme.headerBg;
 
   const renderVisualTile = (category: AdhkarCategory, wide: boolean) => {
     const doneInCat = category.items.filter((d) =>
