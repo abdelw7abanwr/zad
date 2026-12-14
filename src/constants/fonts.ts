@@ -4,8 +4,7 @@ export const AppFonts = {
   semiBold: 'BalooBhaijaan2_600SemiBold',
   bold: 'BalooBhaijaan2_700Bold',
   extraBold: 'BalooBhaijaan2_800ExtraBold',
-  quran: 'ScheherazadeNew_400Regular',
-  quranBold: 'ScheherazadeNew_700Bold',
+  quran: 'UthmanicHafs',
 } as const;
 
 export type AppFontWeight = keyof typeof AppFonts;

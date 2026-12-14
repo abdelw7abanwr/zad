@@ -26,8 +26,7 @@ export default function RootLayout() {
     BalooBhaijaan2_600SemiBold: require('@/assets/fonts/BalooBhaijaan2_600SemiBold.ttf'),
     BalooBhaijaan2_700Bold: require('@/assets/fonts/BalooBhaijaan2_700Bold.ttf'),
     BalooBhaijaan2_800ExtraBold: require('@/assets/fonts/BalooBhaijaan2_800ExtraBold.ttf'),
-    ScheherazadeNew_400Regular: require('@/assets/fonts/ScheherazadeNew_400Regular.ttf'),
-    ScheherazadeNew_700Bold: require('@/assets/fonts/ScheherazadeNew_700Bold.ttf'),
+    UthmanicHafs: require('@/assets/fonts/UthmanicHafs.ttf'),
   });
 
   useEffect(() => {

@@ -33,12 +33,13 @@ import { AppFonts } from '@/constants/fonts';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import {
+  cleanAyahText,
   fetchQuranPage,
   JUZ_START_PAGES,
-  MushafRow,
   prefetchQuranPage,
   QURAN_WIRD_BONUS,
   QuranPageData,
+  QuranSurahSection,
   SURAH_INDEX,
   toArabicNumber,
   TOTAL_QURAN_PAGES,
@@ -54,10 +55,12 @@ const JUZ_ITEMS = JUZ_START_PAGES.map((startPage, idx) => ({
   startPage,
 }));
 
+const RLM = '\u200F';
+
 const MushafPageSlide = memo(function MushafPageSlide({
   pageNumber,
   pageWidth,
-  pageHeight,
+  fontSize,
   topInset,
   bottomInset,
   isReadToday,
@@ -65,7 +68,7 @@ const MushafPageSlide = memo(function MushafPageSlide({
 }: {
   pageNumber: number;
   pageWidth: number;
-  pageHeight: number;
+  fontSize: number;
   topInset: number;
   bottomInset: number;
   isReadToday: boolean;
@@ -102,91 +105,104 @@ const MushafPageSlide = memo(function MushafPageSlide({
   const paperBg = isDark ? '#091512' : '#FAF6EA';
   const inkColor = isDark ? '#F0EFE6' : '#101C18';
   const marginAccent = isDark ? '#58B598' : '#0B4639';
-  const verseBadgeBorder = isDark ? '#3C856F' : '#6AA392';
   const surahBandBg = isDark ? '#10241F' : '#EFECE0';
+  const surahBandBorder = isDark ? '#2B5B4D' : '#C8D8D1';
 
-  // Responsive Scheherazade New Mushaf calligraphy sizing
-  const contentWidth = Math.min(pageWidth - 28, 460);
-  const wordFontSize = Math.max(
-    21,
-    Math.min(26, Math.round(contentWidth / 15.6))
-  );
-  const computedLineHeight = Math.round(wordFontSize * 1.88);
+  const contentWidth = Math.min(pageWidth - 36, 460);
+  const computedLineHeight = Math.round(fontSize * 2.02);
 
-  const renderMushafRow = ({ item }: { item: MushafRow }) => {
-    if (item.kind === 'surah_header') {
-      return (
-        <View style={styles.surahHeaderWrap}>
-          <View
-            style={[
-              styles.surahHeaderBand,
-              {
-                backgroundColor: surahBandBg,
-                borderColor: verseBadgeBorder,
-              },
-            ]}>
-            <Text style={[styles.surahHeaderText, { color: marginAccent }]}>
-              سورة {item.surahName}
-            </Text>
-          </View>
-          {item.showBismillah ? (
-            <Text style={[styles.bismillahLine, { color: inkColor }]}>
-              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-            </Text>
-          ) : null}
-        </View>
-      );
-    }
-
-    const isShortCenteredLine = pageNumber <= 2 || item.tokens.length <= 4;
-
+  const renderSection = ({ item: section }: { item: QuranSurahSection }) => {
+    const isFatiha = section.surahNumber === 1;
     return (
-      <Text
-        style={[
-          styles.mushafLineText,
-          {
-            color: inkColor,
-            fontSize: wordFontSize,
-            lineHeight: computedLineHeight,
-            textAlign: isShortCenteredLine ? 'center' : 'justify',
-          },
-        ]}>
-        {item.tokens.map((tok, idx) => {
-          const suffix = idx < item.tokens.length - 1 ? ' ' : '';
-          if (tok.type === 'end') {
+      <View style={styles.sectionBlock}>
+        {section.showHeader ? (
+          <View style={styles.surahHeaderWrap}>
+            <View
+              style={[
+                styles.surahHeaderBand,
+                {
+                  backgroundColor: surahBandBg,
+                  borderColor: surahBandBorder,
+                },
+              ]}>
+              <Text style={[styles.surahHeaderText, { color: marginAccent }]}>
+                سورة {section.surahNameShort}
+              </Text>
+            </View>
+            {section.showBismillah ? (
+              <Text
+                style={[
+                  styles.bismillahLine,
+                  {
+                    color: inkColor,
+                    fontSize: fontSize + 1,
+                    lineHeight: Math.round((fontSize + 1) * 1.9),
+                  },
+                ]}>
+                {`${RLM}بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ`}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Continuous natural RTL Uthmani Mushaf text block — strictly Right-to-Left */}
+        <Text
+          style={[
+            styles.ayahParagraph,
+            {
+              color: inkColor,
+              fontSize,
+              lineHeight: computedLineHeight,
+              textAlign: isFatiha ? 'center' : 'right',
+            },
+          ]}>
+          {RLM}
+          {section.ayahs.map((ayah) => {
+            const clean = cleanAyahText(ayah);
+            const numAr = toArabicNumber(ayah.numberInSurah);
             return (
               <Text
-                key={tok.id}
-                style={[styles.ayahInlineNum, { color: marginAccent }]}>
-                {`﴿${tok.text}﴾${suffix}`}
+                key={ayah.number}
+                style={[
+                  styles.ayahSpan,
+                  { color: inkColor, fontSize, lineHeight: computedLineHeight },
+                ]}>
+                {clean}
+                <Text
+                  style={[
+                    styles.ayahNumSpan,
+                    {
+                      color: marginAccent,
+                      fontSize: Math.max(18, fontSize - 2),
+                    },
+                  ]}>
+                  {`\u00A0﴿${numAr}﴾\u00A0`}
+                </Text>
               </Text>
             );
-          }
-          return (
-            <Text key={tok.id}>{`${tok.text}${suffix}`}</Text>
-          );
-        })}
-      </Text>
+          })}
+        </Text>
+      </View>
     );
   };
 
   const isOddPage = pageNumber % 2 === 1;
 
   return (
-    <Pressable
-      onPress={onToggleControls}
+    <View
       style={[
         styles.fullPageSlide,
         {
           width: pageWidth,
           backgroundColor: paperBg,
           paddingTop: topInset + 6,
-          paddingBottom: Platform.OS === 'ios' ? bottomInset + 54 : bottomInset + 72,
+          paddingBottom:
+            Platform.OS === 'ios' ? bottomInset + 56 : bottomInset + 76,
         },
       ]}>
       <View style={[styles.pageInnerColumn, { width: contentWidth }]}>
         {/* Top Quiet Mushaf Margin: Surah Left, Juz Right */}
-        <View style={styles.topMarginRow}>
+        <Pressable onPress={onToggleControls} style={styles.topMarginRow}>
           <Text
             style={[styles.marginLabel, { color: marginAccent }]}
             numberOfLines={1}>
@@ -195,15 +211,15 @@ const MushafPageSlide = memo(function MushafPageSlide({
 
           <View style={styles.juzMarginGroup}>
             {isReadToday ? (
-              <Ionicons name="checkmark-circle" size={14} color={marginAccent} />
+              <Ionicons name="checkmark-circle" size={15} color={marginAccent} />
             ) : null}
             <Text style={[styles.marginLabel, { color: marginAccent }]}>
               الجزء {toArabicNumber(data?.juz ?? 1)}
             </Text>
           </View>
-        </View>
+        </Pressable>
 
-        {/* Authentic 15-Line Madani Mushaf Text Area */}
+        {/* Comfortable Flowing Right-to-Left Mushaf Area */}
         {!data && !errorMsg ? (
           <View style={styles.centerStateBox}>
             <ActivityIndicator size="large" color={marginAccent} />
@@ -235,17 +251,21 @@ const MushafPageSlide = memo(function MushafPageSlide({
           </View>
         ) : (
           <FlatList
-            data={data?.rows ?? []}
-            keyExtractor={(r) => r.id}
-            renderItem={renderMushafRow}
-            scrollEnabled={true}
+            data={data?.sections ?? []}
+            keyExtractor={(s) => s.id}
+            renderItem={({ item }) => (
+              <Pressable onPress={onToggleControls}>
+                {renderSection({ item })}
+              </Pressable>
+            )}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.linesListContent}
+            contentContainerStyle={styles.sectionsListContent}
           />
         )}
 
-        {/* Quiet Bottom Corner Page Numeral (Right on odd pages like page ٣, Left on even) */}
-        <View
+        {/* Quiet Bottom Corner Page Numeral */}
+        <Pressable
+          onPress={onToggleControls}
           style={[
             styles.bottomMarginRow,
             { justifyContent: isOddPage ? 'flex-end' : 'flex-start' },
@@ -253,15 +273,15 @@ const MushafPageSlide = memo(function MushafPageSlide({
           <Text style={[styles.pageNumCorner, { color: marginAccent }]}>
             {toArabicNumber(pageNumber)}
           </Text>
-        </View>
+        </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 });
 
 export default function QuranScreen() {
   const { theme, isDark, toggleLightDark } = useAppTheme();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
   const profile = useZadStore((state) => state.profile);
@@ -277,6 +297,7 @@ export default function QuranScreen() {
   const completeQuranPage = useZadStore((state) => state.completeQuranPage);
   const showIslandNotice = useZadStore((state) => state.showIslandNotice);
 
+  const [fontSize, setFontSize] = useState(25);
   const [controlsVisible, setControlsVisible] = useState(false);
   const [indexModalVisible, setIndexModalVisible] = useState(false);
   const [wirdModalVisible, setWirdModalVisible] = useState(false);
@@ -388,7 +409,7 @@ export default function QuranScreen() {
         styles.root,
         { backgroundColor: isDark ? '#091512' : '#FAF6EA' },
       ]}>
-      {/* Pure Full-Bleed Swipeable Mushaf Pages */}
+      {/* Full-Bleed Swipeable RTL Mushaf Pages */}
       <FlatList
         ref={pagerRef}
         data={ALL_PAGES}
@@ -411,7 +432,7 @@ export default function QuranScreen() {
           <MushafPageSlide
             pageNumber={pageNum}
             pageWidth={windowWidth}
-            pageHeight={windowHeight}
+            fontSize={fontSize}
             topInset={insets.top}
             bottomInset={insets.bottom}
             isReadToday={pagesDoneToday.includes(pageNum)}
@@ -420,7 +441,7 @@ export default function QuranScreen() {
         )}
       />
 
-      {/* Tap-to-Reveal Translucent Apple Reading Bar (Hidden by Default for Pure Mushaf Look) */}
+      {/* Tap-to-Reveal Translucent Reading Controls */}
       {controlsVisible ? (
         <Animated.View
           entering={FadeIn.duration(180)}
@@ -458,16 +479,48 @@ export default function QuranScreen() {
                   styles.wirdBtnText,
                   { color: isWirdDoneToday ? theme.gold : theme.primary },
                 ]}>
-                الورد {pagesDoneToday.length} / {dailyWirdGoal}
+                الورد {pagesDoneToday.length}/{dailyWirdGoal}
               </Text>
             </Pressable>
 
             <View style={styles.overlayActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  isDark ? 'الوضع الفاتح' : 'الوضع الداكن'
-                }
+                accessibilityLabel="تصغير خط المصحف"
+                onPress={() => {
+                  playSound('tap');
+                  setFontSize((s) => Math.max(20, s - 2));
+                }}
+                style={[
+                  styles.iconBtn,
+                  { backgroundColor: theme.surfaceMuted },
+                ]}>
+                <Text
+                  style={[styles.fontAdjText, { color: theme.textPrimary }]}>
+                  أ-
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="تكبير خط المصحف"
+                onPress={() => {
+                  playSound('tap');
+                  setFontSize((s) => Math.min(34, s + 2));
+                }}
+                style={[
+                  styles.iconBtn,
+                  { backgroundColor: theme.surfaceMuted },
+                ]}>
+                <Text
+                  style={[styles.fontAdjText, { color: theme.textPrimary }]}>
+                  أ+
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}
                 onPress={() => {
                   playSound('tap');
                   void toggleLightDark();
@@ -478,7 +531,7 @@ export default function QuranScreen() {
                 ]}>
                 <Ionicons
                   name={isDark ? 'sunny-outline' : 'moon-outline'}
-                  size={18}
+                  size={17}
                   color={theme.textPrimary}
                 />
               </Pressable>
@@ -494,7 +547,7 @@ export default function QuranScreen() {
                   styles.iconBtn,
                   { backgroundColor: theme.surfaceMuted },
                 ]}>
-                <Ionicons name="list" size={19} color={theme.primary} />
+                <Ionicons name="list" size={18} color={theme.primary} />
               </Pressable>
             </View>
           </GlassSurface>
@@ -818,8 +871,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-    marginBottom: 4,
+    paddingVertical: 8,
+    marginBottom: 6,
   },
   juzMarginGroup: {
     flexDirection: 'row',
@@ -827,52 +880,58 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   marginLabel: {
-    fontFamily: AppFonts.medium,
+    fontFamily: AppFonts.semiBold,
     fontSize: 15,
   },
-  linesListContent: {
+  sectionsListContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    gap: 4,
+    paddingVertical: 6,
+    gap: 18,
+  },
+  sectionBlock: {
+    gap: 10,
   },
   surahHeaderWrap: {
     alignItems: 'center',
-    gap: 6,
-    marginVertical: 6,
+    gap: 8,
+    marginBottom: 4,
   },
   surahHeaderBand: {
     width: '100%',
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: Radius.sm,
     borderWidth: 1,
     alignItems: 'center',
   },
   surahHeaderText: {
     fontFamily: AppFonts.bold,
-    fontSize: 16,
+    fontSize: 17,
   },
   bismillahLine: {
     fontFamily: AppFonts.quran,
-    fontSize: 24,
-    lineHeight: 44,
     textAlign: 'center',
+    writingDirection: 'rtl',
   },
-  mushafLineText: {
+  ayahParagraph: {
     width: '100%',
     fontFamily: AppFonts.quran,
     writingDirection: 'rtl',
   },
-  ayahInlineNum: {
+  ayahSpan: {
     fontFamily: AppFonts.quran,
-    fontSize: 20,
+    writingDirection: 'rtl',
+  },
+  ayahNumSpan: {
+    fontFamily: AppFonts.quran,
   },
   bottomMarginRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 6,
+    paddingTop: 8,
   },
   pageNumCorner: {
-    fontFamily: AppFonts.medium,
+    fontFamily: AppFonts.semiBold,
     fontSize: 15,
   },
   centerStateBox: {
@@ -911,69 +970,41 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
-    gap: Spacing.sm,
+    gap: Spacing.xs,
   },
   pointsChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   pointsValue: {
     fontFamily: AppFonts.bold,
-    fontSize: 15,
+    fontSize: 14,
   },
   wirdBtn: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.pill,
   },
   wirdBtnText: {
     fontFamily: AppFonts.bold,
-    fontSize: 13,
+    fontSize: 12,
   },
   overlayActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    gap: 5,
   },
   iconBtn: {
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 34,
     borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toastWrap: {
-    position: 'absolute',
-    left: Spacing.lg,
-    right: Spacing.lg,
-    alignItems: 'center',
-    zIndex: 50,
-  },
-  toastCard: {
-    width: '100%',
-    maxWidth: 420,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    gap: Spacing.sm,
-    borderWidth: 1,
-  },
-  toastTextCol: {
-    flex: 1,
-    alignItems: 'flex-end',
-  },
-  toastTitle: {
+  fontAdjText: {
     fontFamily: AppFonts.bold,
-    fontSize: 13,
-    textAlign: 'right',
-  },
-  toastBody: {
-    fontFamily: AppFonts.regular,
     fontSize: 12,
-    textAlign: 'right',
   },
   modalBackdrop: {
     flex: 1,

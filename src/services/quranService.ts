@@ -8,28 +8,6 @@ export const QURAN_PAGE_POINTS = 15;
 export const QURAN_WIRD_BONUS = 40;
 export const WIRD_GOAL_OPTIONS = [2, 4, 5, 10, 20] as const;
 
-export interface MushafWordToken {
-  id: string;
-  type: 'word' | 'end';
-  text: string;
-  ayahNumber: number;
-}
-
-export type MushafRow =
-  | {
-      id: string;
-      kind: 'surah_header';
-      surahNumber: number;
-      surahName: string;
-      showBismillah: boolean;
-    }
-  | {
-      id: string;
-      kind: 'line';
-      lineNumber: number;
-      tokens: MushafWordToken[];
-    };
-
 export interface QuranAyah {
   number: number;
   numberInSurah: number;
@@ -39,12 +17,21 @@ export interface QuranAyah {
   juz: number;
 }
 
+export interface QuranSurahSection {
+  id: string;
+  surahNumber: number;
+  surahNameShort: string;
+  showHeader: boolean;
+  showBismillah: boolean;
+  ayahs: QuranAyah[];
+}
+
 export interface QuranPageData {
   pageNumber: number;
   juz: number;
   surahNameShort: string;
-  rows: MushafRow[];
-  source: 'quran_com' | 'alquran_cloud' | 'cache' | 'fallback';
+  sections: QuranSurahSection[];
+  source: 'alquran_cloud' | 'quran_com' | 'cache' | 'fallback';
 }
 
 export interface SurahIndexItem {
@@ -191,166 +178,57 @@ export function toArabicNumber(num: number): string {
     .join('');
 }
 
-const BISMILLAH_PREFIX = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-const BISMILLAH_ALT = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+const BISMILLAH_PREFIXES = [
+  'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+  'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِیمِ',
+];
 
 export function cleanAyahText(ayah: QuranAyah): string {
+  const trimmed = ayah.text.trim();
   if (
     ayah.numberInSurah === 1 &&
     ayah.surahNumber !== 1 &&
     ayah.surahNumber !== 9
   ) {
-    const trimmed = ayah.text.trim();
-    if (trimmed.startsWith(BISMILLAH_PREFIX)) {
-      return trimmed.slice(BISMILLAH_PREFIX.length).trim();
-    }
-    if (trimmed.startsWith(BISMILLAH_ALT)) {
-      return trimmed.slice(BISMILLAH_ALT.length).trim();
-    }
-  }
-  return ayah.text.trim();
-}
-
-function buildRowsFromWords(
-  verses: {
-    verse_key: string;
-    juz_number: number;
-    words?: {
-      id: number;
-      line_number: number;
-      char_type_name: string;
-      text_uthmani?: string;
-      text?: string;
-    }[];
-  }[]
-): { rows: MushafRow[]; juz: number; surahNameShort: string } {
-  const rows: MushafRow[] = [];
-  const lineMap = new Map<number, MushafWordToken[]>();
-  const surahHeaderBeforeLine = new Map<
-    number,
-    { surahNumber: number; surahName: string; showBismillah: boolean }
-  >();
-
-  let firstJuz = 1;
-  let firstSurahNum = 1;
-
-  verses.forEach((v, idx) => {
-    const [sStr, aStr] = (v.verse_key || '1:1').split(':');
-    const surahNumber = Number(sStr) || 1;
-    const ayahNumber = Number(aStr) || 1;
-    if (idx === 0) {
-      firstJuz = v.juz_number || 1;
-      firstSurahNum = surahNumber;
-    }
-
-    const words = v.words ?? [];
-    if (ayahNumber === 1 && words.length > 0) {
-      const firstLine = words[0].line_number || 1;
-      if (!surahHeaderBeforeLine.has(firstLine)) {
-        surahHeaderBeforeLine.set(firstLine, {
-          surahNumber,
-          surahName: SURAH_NAME_BY_NUMBER.get(surahNumber) ?? `سورة ${surahNumber}`,
-          showBismillah: surahNumber !== 1 && surahNumber !== 9,
-        });
+    for (const prefix of BISMILLAH_PREFIXES) {
+      if (trimmed.startsWith(prefix)) {
+        return trimmed.slice(prefix.length).trim();
       }
     }
-
-    for (const w of words) {
-      const ln = w.line_number || 1;
-      const bucket = lineMap.get(ln) ?? [];
-      const isEnd = w.char_type_name === 'end';
-      const txt = (w.text_uthmani ?? w.text ?? '').trim();
-      if (!isEnd && !txt) continue;
-      bucket.push({
-        id: `${v.verse_key}_${w.id}`,
-        type: isEnd ? 'end' : 'word',
-        text: isEnd ? toArabicNumber(ayahNumber) : txt,
-        ayahNumber,
-      });
-      lineMap.set(ln, bucket);
-    }
-  });
-
-  const sortedLines = Array.from(lineMap.keys()).sort((a, b) => a - b);
-  for (const ln of sortedLines) {
-    const hdr = surahHeaderBeforeLine.get(ln);
-    if (hdr) {
-      rows.push({
-        id: `hdr_${hdr.surahNumber}_${ln}`,
-        kind: 'surah_header',
-        surahNumber: hdr.surahNumber,
-        surahName: hdr.surahName,
-        showBismillah: hdr.showBismillah,
-      });
-    }
-    const tokens = lineMap.get(ln) ?? [];
-    if (tokens.length > 0) {
-      rows.push({
-        id: `line_${ln}`,
-        kind: 'line',
-        lineNumber: ln,
-        tokens,
-      });
-    }
   }
-
-  return {
-    rows,
-    juz: firstJuz,
-    surahNameShort: SURAH_NAME_BY_NUMBER.get(firstSurahNum) ?? '',
-  };
+  return trimmed;
 }
 
-function buildRowsFromFallbackAyahs(ayahs: QuranAyah[]): {
-  rows: MushafRow[];
+function buildSectionsFromAyahs(ayahs: QuranAyah[]): {
+  sections: QuranSurahSection[];
   juz: number;
   surahNameShort: string;
 } {
-  const rows: MushafRow[] = [];
-  let lineCounter = 1;
-  let currentSurah = -1;
-
+  const sections: QuranSurahSection[] = [];
   for (const ayah of ayahs) {
-    if (ayah.numberInSurah === 1 && ayah.surahNumber !== currentSurah) {
-      currentSurah = ayah.surahNumber;
-      rows.push({
-        id: `hdr_${ayah.surahNumber}_${lineCounter}`,
-        kind: 'surah_header',
+    const last = sections[sections.length - 1];
+    const shortName =
+      SURAH_NAME_BY_NUMBER.get(ayah.surahNumber) ?? ayah.surahName;
+    if (!last || last.surahNumber !== ayah.surahNumber) {
+      const startsAtFirst = ayah.numberInSurah === 1;
+      sections.push({
+        id: `sec_${ayah.surahNumber}_${sections.length}`,
         surahNumber: ayah.surahNumber,
-        surahName:
-          SURAH_NAME_BY_NUMBER.get(ayah.surahNumber) ?? ayah.surahName,
-        showBismillah: ayah.surahNumber !== 1 && ayah.surahNumber !== 9,
+        surahNameShort: shortName,
+        showHeader: startsAtFirst,
+        showBismillah:
+          startsAtFirst && ayah.surahNumber !== 1 && ayah.surahNumber !== 9,
+        ayahs: [ayah],
       });
-    }
-
-    const words = cleanAyahText(ayah).split(/\s+/).filter(Boolean);
-    const tokens: MushafWordToken[] = words.map((w, i) => ({
-      id: `${ayah.number}_${i}`,
-      type: 'word',
-      text: w,
-      ayahNumber: ayah.numberInSurah,
-    }));
-    tokens.push({
-      id: `${ayah.number}_end`,
-      type: 'end',
-      text: toArabicNumber(ayah.numberInSurah),
-      ayahNumber: ayah.numberInSurah,
-    });
-
-    // Chunk into ~7-word visual lines so fallback still looks like a real Mushaf page
-    for (let i = 0; i < tokens.length; i += 7) {
-      rows.push({
-        id: `fb_line_${lineCounter++}`,
-        kind: 'line',
-        lineNumber: lineCounter,
-        tokens: tokens.slice(i, i + 7),
-      });
+    } else {
+      last.ayahs.push(ayah);
     }
   }
 
   const first = ayahs[0];
   return {
-    rows,
+    sections,
     juz: first?.juz ?? 1,
     surahNameShort:
       (first && SURAH_NAME_BY_NUMBER.get(first.surahNumber)) ?? 'الفاتحة',
@@ -368,21 +246,7 @@ const FALLBACK_PAGE_1_AYAHS: QuranAyah[] = [
 ];
 
 function cacheKeyForPage(page: number) {
-  return `@zad_mushaf_lines_v2_${page}`;
-}
-
-interface QuranComResponse {
-  verses?: {
-    verse_key: string;
-    juz_number: number;
-    words?: {
-      id: number;
-      line_number: number;
-      char_type_name: string;
-      text_uthmani?: string;
-      text?: string;
-    }[];
-  }[];
+  return `@zad_mushaf_uthmani_v3_${page}`;
 }
 
 interface AlQuranApiResponse {
@@ -400,6 +264,15 @@ interface AlQuranApiResponse {
   };
 }
 
+interface QuranComFallbackResponse {
+  verses?: {
+    id: number;
+    verse_key: string;
+    juz_number: number;
+    text_uthmani?: string;
+  }[];
+}
+
 export async function fetchQuranPage(pageNumber: number): Promise<QuranPageData> {
   const safePage = Math.max(
     1,
@@ -411,50 +284,22 @@ export async function fetchQuranPage(pageNumber: number): Promise<QuranPageData>
     const cached = await AsyncStorage.getItem(key);
     if (cached) {
       const parsed = JSON.parse(cached) as QuranPageData;
-      if (parsed && Array.isArray(parsed.rows) && parsed.rows.length > 0) {
+      if (
+        parsed &&
+        Array.isArray(parsed.sections) &&
+        parsed.sections.length > 0
+      ) {
         return { ...parsed, source: 'cache' };
       }
     }
   } catch {
-    // Fall through to API
+    // Fall through to network
   }
 
-  // Primary: Quran.com v4 exact 15-line Madani Mushaf word layout
+  // Primary: AlQuran Cloud full Uthmani verses per page
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 9000);
-    const url = `https://api.quran.com/api/v4/verses/by_page/${safePage}?words=true&word_fields=line_number,text_uthmani&fields=text_uthmani&per_page=50`;
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const json = (await res.json()) as QuranComResponse;
-      const verses = json?.verses ?? [];
-      if (verses.length > 0) {
-        const built = buildRowsFromWords(verses);
-        if (built.rows.length > 0) {
-          const pageData: QuranPageData = {
-            pageNumber: safePage,
-            juz: built.juz,
-            surahNameShort: built.surahNameShort,
-            rows: built.rows,
-            source: 'quran_com',
-          };
-          await AsyncStorage.setItem(key, JSON.stringify(pageData)).catch(
-            () => {}
-          );
-          return pageData;
-        }
-      }
-    }
-  } catch {
-    // Fall through to secondary API
-  }
-
-  // Secondary: AlQuran Cloud Uthmani page fallback
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), 8500);
     const res = await fetch(
       `https://api.alquran.cloud/v1/page/${safePage}/quran-uthmani`,
       { signal: controller.signal }
@@ -473,13 +318,58 @@ export async function fetchQuranPage(pageNumber: number): Promise<QuranPageData>
           surahName: a.surah.name,
           juz: a.juz,
         }));
-        const built = buildRowsFromFallbackAyahs(ayahs);
+        const built = buildSectionsFromAyahs(ayahs);
         const pageData: QuranPageData = {
           pageNumber: safePage,
           juz: built.juz,
           surahNameShort: built.surahNameShort,
-          rows: built.rows,
+          sections: built.sections,
           source: 'alquran_cloud',
+        };
+        await AsyncStorage.setItem(key, JSON.stringify(pageData)).catch(
+          () => {}
+        );
+        return pageData;
+      }
+    }
+  } catch {
+    // Fall through to secondary API
+  }
+
+  // Secondary: Quran.com v4 full Uthmani verses per page
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8500);
+    const res = await fetch(
+      `https://api.quran.com/api/v4/verses/by_page/${safePage}?fields=text_uthmani&per_page=50`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const json = (await res.json()) as QuranComFallbackResponse;
+      const verses = json?.verses ?? [];
+      if (verses.length > 0) {
+        const ayahs: QuranAyah[] = verses.map((v) => {
+          const [sStr, aStr] = (v.verse_key || '1:1').split(':');
+          const surahNumber = Number(sStr) || 1;
+          const numberInSurah = Number(aStr) || 1;
+          return {
+            number: v.id,
+            numberInSurah,
+            text: v.text_uthmani ?? '',
+            surahNumber,
+            surahName: SURAH_NAME_BY_NUMBER.get(surahNumber) ?? '',
+            juz: v.juz_number || 1,
+          };
+        });
+        const built = buildSectionsFromAyahs(ayahs);
+        const pageData: QuranPageData = {
+          pageNumber: safePage,
+          juz: built.juz,
+          surahNameShort: built.surahNameShort,
+          sections: built.sections,
+          source: 'quran_com',
         };
         await AsyncStorage.setItem(key, JSON.stringify(pageData)).catch(
           () => {}
@@ -492,12 +382,12 @@ export async function fetchQuranPage(pageNumber: number): Promise<QuranPageData>
   }
 
   if (safePage === 1) {
-    const built = buildRowsFromFallbackAyahs(FALLBACK_PAGE_1_AYAHS);
+    const built = buildSectionsFromAyahs(FALLBACK_PAGE_1_AYAHS);
     return {
       pageNumber: 1,
       juz: built.juz,
       surahNameShort: built.surahNameShort,
-      rows: built.rows,
+      sections: built.sections,
       source: 'fallback',
     };
   }
