@@ -8,16 +8,26 @@
     "scheme": "zad",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.olovix.zad",
+      "infoPlist": {}
     },
     "android": {
+      "package": "com.olovix.zad",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#083A2E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "output": "server",
@@ -46,6 +56,9 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "b1ac6717-edc6-4849-aa43-e19d132b26c3"
       }
     },
     "owner": "abdelw7ab"
