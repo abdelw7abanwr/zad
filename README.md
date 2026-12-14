@@ -21,6 +21,12 @@
   <img src="https://img.shields.io/badge/Platform-iOS%20%7C%20Android%20%7C%20Web-9B752E?style=for-the-badge" alt="Platforms" />
 </p>
 
+<p align="center">
+  <a href="https://donate.stripe.com/5kQ8wRgOZgF90lc4DwfAc00" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/Support%20the%20Developer%20%7C%20%D8%A7%D8%AF%D8%B9%D9%85%20%D8%A7%D9%84%D9%85%D8%B7%D9%88%D8%B1-B8923E?style=for-the-badge&logo=stripe&logoColor=white" alt="Support the Developer | ادعم المطور" />
+  </a>
+</p>
+
 ---
 
 <a id="العربية"></a>
@@ -32,6 +38,16 @@
 > **اللَّهُمَّ اجْعَلْ هَذَا الْعَمَلَ صَدَقَةً جَارِيَةً خَالِصَةً لِوَجْهِكَ الْكَرِيمِ، عَنْ رُوحِ الْمُطَوِّرِ وَوَالِدَيْهِ، وَاغْفِرْ لَهُمْ، وَارْحَمْهُمْ، وَبَارِكْ فِي كُلِّ مَنْ نَشَرَهُ أَوْ سَاهَمَ فِي تَطْوِيرِهِ أَوِ انْتَفَعَ بِهِ.**
 
 هذا المشروع **مجاني بالكامل، خالٍ من الإعلانات، ومفتوح المصدر (Open Source)** بموجب رخصة MIT، أُعدّ ليكون **صدقة جارية عن روح المطور ووالديه**. طُوِّر التطبيق بواسطة **[olovix.com](https://olovix.com)**، ويُرحَّب بكل مطور ومصمم يود المساهمة في تطويره أو نشره ابتغاء الأجر والنفع العام.
+
+### دعم المطور (اختياري)
+
+التطبيق مجاني دائماً وبدون إعلانات. إذا أحببت دعم المطور للمساهمة في استمرار التطوير وتغطية التكاليف:
+
+<p align="right">
+  <a href="https://donate.stripe.com/5kQ8wRgOZgF90lc4DwfAc00" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/%D8%A7%D8%AF%D8%B9%D9%85%20%D8%A7%D9%84%D9%85%D8%B7%D9%88%D8%B1-0B4639?style=for-the-badge&logo=stripe&logoColor=DEC074" alt="ادعم المطور" />
+  </a>
+</p>
 
 ## المميزات الرئيسية
 
@@ -68,6 +84,16 @@ npx expo start
 > *O Allah, make this project a pure ongoing charity (**Sadaqah Jariyah**) dedicated for the sake of Your noble countenance, on behalf of the developer and their parents. Forgive them, have mercy upon them, and bless everyone who uses, shares, or contributes to it.*
 
 **Zad (زاد)** is completely **free, ad-free, and Open Source** under the **MIT License**, dedicated as a **Sadaqah Jariyah** for the developer and their parents, developed by **[olovix.com](https://olovix.com)**. Everyone is welcome to use, fork, improve, and share it for the benefit of the community.
+
+### Support the Developer (Optional)
+
+Zad will always remain free and ad-free. If you would like to support the developer and ongoing maintenance:
+
+<p>
+  <a href="https://donate.stripe.com/5kQ8wRgOZgF90lc4DwfAc00" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/Support%20the%20Developer-0B4639?style=for-the-badge&logo=stripe&logoColor=DEC074" alt="Support the Developer" />
+  </a>
+</p>
 
 ## Key Features
 
