@@ -24,13 +24,16 @@ import Animated, {
   withSequence,
   withSpring,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { AuroraBackdrop } from '@/components/AuroraBackdrop';
+import {
+  AdhkarCardBackground,
+  AdhkarCardLineArt,
+} from '@/components/AdhkarArtwork';
 import { BurstEvent, CandyBurstOverlay } from '@/components/CandyBurstOverlay';
 import { GlassSurface } from '@/components/GlassSurface';
-import { AdhkarIcon3D, Coin3D, TrophyBadge3D } from '@/components/Icons3D';
+import { Coin3D } from '@/components/Icons3D';
 import { AppFonts } from '@/constants/fonts';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
@@ -49,20 +52,50 @@ interface ToastInfo {
   body: string;
 }
 
-const SOURCE_LABELS: Record<'api' | 'cache' | 'fallback', string> = {
-  api: 'محدّث من حصن المسلم',
-  cache: 'محفوظ محلياً من حصن المسلم',
-  fallback: 'أذكار أساسية (دون اتصال)',
-};
+type BentoRow =
+  | { id: string; type: 'full'; item: AdhkarCategory }
+  | { id: string; type: 'pair'; right: AdhkarCategory; left?: AdhkarCategory };
 
 const RING_SIZE = 92;
 const RING_STROKE = 6;
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+function buildBentoRows(categories: AdhkarCategory[]): BentoRow[] {
+  const rows: BentoRow[] = [];
+  let i = 0;
+  while (i < categories.length) {
+    const current = categories[i];
+    if (current.fullWidth) {
+      rows.push({ id: `row_${current.id}`, type: 'full', item: current });
+      i += 1;
+    } else {
+      const next = categories[i + 1];
+      if (next && !next.fullWidth) {
+        rows.push({
+          id: `row_${current.id}_${next.id}`,
+          type: 'pair',
+          right: current,
+          left: next,
+        });
+        i += 2;
+      } else {
+        rows.push({
+          id: `row_${current.id}`,
+          type: 'pair',
+          right: current,
+        });
+        i += 1;
+      }
+    }
+  }
+  return rows;
+}
+
 export default function AdhkarScreen() {
   const { theme, isDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const profile = useZadStore((state) => state.profile);
   const totalPoints = useZadStore((state) => state.totalPoints);
@@ -75,9 +108,8 @@ export default function AdhkarScreen() {
   const completeDhikr = useZadStore((state) => state.completeDhikr);
 
   const [categories, setCategories] = useState<AdhkarCategory[]>([]);
-  const [source, setSource] = useState<'api' | 'cache' | 'fallback'>('cache');
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<AdhkarCategory | null>(
     null
@@ -114,7 +146,6 @@ export default function AdhkarScreen() {
       const res = await loadAdhkar(false);
       if (!mounted) return;
       setCategories(res.categories);
-      setSource(res.source);
       setLoading(false);
     })();
     return () => {
@@ -144,20 +175,7 @@ export default function AdhkarScreen() {
   const showToast = (info: ToastInfo) => {
     setToast(info);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3600);
-  };
-
-  const handleRefreshFromApi = async () => {
-    playSound('tap');
-    setRefreshing(true);
-    const res = await loadAdhkar(true);
-    setCategories(res.categories);
-    setSource(res.source);
-    setRefreshing(false);
-    if (activeCategory) {
-      const updated = res.categories.find((c) => c.id === activeCategory.id);
-      if (updated) setActiveCategory(updated);
-    }
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   };
 
   const filteredCategories = useMemo(() => {
@@ -165,6 +183,11 @@ export default function AdhkarScreen() {
     if (!q) return categories;
     return categories.filter((c) => c.title.includes(q));
   }, [categories, searchQuery]);
+
+  const bentoRows = useMemo(
+    () => buildBentoRows(filteredCategories),
+    [filteredCategories]
+  );
 
   const handleDhikrTap = (
     category: AdhkarCategory,
@@ -225,7 +248,6 @@ export default function AdhkarScreen() {
       body: result.encouragement,
     });
 
-    // Smoothly advance to the next Dua card after completion
     if (index + 1 < category.items.length) {
       setTimeout(() => {
         deckRef.current?.scrollToIndex({ index: index + 1, animated: true });
@@ -244,93 +266,72 @@ export default function AdhkarScreen() {
 
   if (!profile) return null;
 
-  const renderCategoryCard = ({ item }: { item: AdhkarCategory }) => {
-    const doneInCat = item.items.filter((d) =>
+  const headerBarBg = isDark ? '#142B18' : '#3E6F29';
+
+  const renderVisualTile = (category: AdhkarCategory, wide: boolean) => {
+    const doneInCat = category.items.filter((d) =>
       doneDhikrToday.includes(d.id)
     ).length;
     const isCatComplete =
-      doneCategoriesToday.includes(item.id) || doneInCat === item.items.length;
-    const progressRatio = item.items.length > 0 ? doneInCat / item.items.length : 0;
+      doneCategoriesToday.includes(category.id) ||
+      doneInCat === category.items.length;
 
     return (
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={category.title}
         onPress={() => {
           playSound('tap');
           setActiveCardIndex(0);
-          setActiveCategory(item);
+          setActiveCategory(category);
         }}
         style={({ pressed }) => [
-          styles.gridCardPressable,
-          pressed && { opacity: 0.85 },
+          wide ? styles.wideTile : styles.halfTile,
+          pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
         ]}>
-        <GlassSurface
-          variant="surface"
-          radius={Radius.xl}
-          style={[
-            styles.gridCategoryCard,
-            isCatComplete && { borderColor: theme.gold, borderWidth: 1.4 },
-          ]}>
-          <View style={styles.gridCardTop}>
+        <AdhkarCardBackground kind={category.artKind} uid={category.id} />
+        <AdhkarCardLineArt kind={category.artKind} wide={wide} />
+
+        {/* Subtle progress pill only if started or completed */}
+        {doneInCat > 0 || isCatComplete ? (
+          <View style={styles.tileProgressBadge}>
             {isCatComplete ? (
-              <TrophyBadge3D size={38} claimed />
-            ) : (
-              <AdhkarIcon3D size={38} />
-            )}
-            <View
-              style={[
-                styles.gridStatusPill,
-                {
-                  backgroundColor: isCatComplete
-                    ? theme.goldSoft
-                    : theme.primarySoft,
-                },
-              ]}>
-              <Text
-                style={[
-                  styles.gridStatusText,
-                  { color: isCatComplete ? theme.gold : theme.primary },
-                ]}>
-                {isCatComplete
-                  ? 'مكتمل'
-                  : `${doneInCat}/${item.items.length}`}
-              </Text>
-            </View>
+              <Ionicons name="checkmark-circle" size={14} color="#FFFFFF" />
+            ) : null}
+            <Text style={styles.tileProgressText}>
+              {isCatComplete
+                ? 'مكتمل'
+                : `${doneInCat}/${category.items.length}`}
+            </Text>
           </View>
+        ) : null}
 
+        {/* Clean Bold White Title Bottom-Right matching reference screenshot */}
+        <View style={styles.tileTitleWrap}>
           <Text
-            style={[styles.gridCardTitle, { color: theme.textPrimary }]}
+            style={wide ? styles.wideTileTitle : styles.halfTileTitle}
             numberOfLines={2}>
-            {item.title}
+            {category.title}
           </Text>
-
-          <View style={styles.gridCardBottom}>
-            <View
-              style={[
-                styles.miniBarTrack,
-                { backgroundColor: theme.surfaceMuted },
-              ]}>
-              <View
-                style={[
-                  styles.miniBarFill,
-                  {
-                    width: `${progressRatio * 100}%`,
-                    backgroundColor: isCatComplete ? theme.gold : theme.primary,
-                  },
-                ]}
-              />
-            </View>
-            <View style={styles.gridMetaRow}>
-              <Text style={[styles.gridBonusText, { color: theme.gold }]}>
-                +{item.bonusPoints} نقطة
-              </Text>
-              <Text
-                style={[styles.gridCountText, { color: theme.textSecondary }]}>
-                {item.items.length} كروت
-              </Text>
-            </View>
-          </View>
-        </GlassSurface>
+        </View>
       </Pressable>
+    );
+  };
+
+  const renderBentoRow = ({ item: row }: { item: BentoRow }) => {
+    if (row.type === 'full') {
+      return renderVisualTile(row.item, true);
+    }
+
+    return (
+      <View style={styles.pairRow}>
+        {row.left ? (
+          renderVisualTile(row.left, false)
+        ) : (
+          <View style={styles.halfPlaceholder} />
+        )}
+        {renderVisualTile(row.right, false)}
+      </View>
     );
   };
 
@@ -357,7 +358,6 @@ export default function AdhkarScreen() {
             styles.duaDeckCard,
             isDone && { borderColor: theme.gold, borderWidth: 1.5 },
           ]}>
-          {/* Top Card Meta */}
           <View
             style={[styles.duaCardHeader, { borderBottomColor: theme.border }]}>
             <View
@@ -382,7 +382,6 @@ export default function AdhkarScreen() {
             </Text>
           </View>
 
-          {/* Scrollable Dua Body */}
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.duaBodyScroll}>
@@ -391,7 +390,6 @@ export default function AdhkarScreen() {
             </Text>
           </ScrollView>
 
-          {/* Interactive 3D Circular Tasbih Ring Counter */}
           <View style={styles.duaCardFooter}>
             <Pressable
               accessibilityRole="button"
@@ -474,191 +472,140 @@ export default function AdhkarScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <AuroraBackdrop />
-
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}>
-          {/* Floating Translucent Header */}
-          <View style={styles.headerContainer}>
-            <GlassSurface
-              variant="glass"
-              intensity="strong"
-              radius={Radius.xl}
-              style={styles.headerCard}>
-              <View style={styles.headerTopRow}>
-                <Animated.View style={pointsPillStyle}>
-                  <View
-                    style={[
-                      styles.pointsChip,
-                      {
-                        backgroundColor: theme.goldSoft,
-                        borderColor: theme.gold,
-                      },
-                    ]}>
-                    <Coin3D size={18} />
-                    <Text
-                      style={[
-                        styles.pointsValue,
-                        { color: theme.textPrimary },
-                      ]}>
-                      {totalPoints}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.pointsUnit,
-                        { color: theme.textSecondary },
-                      ]}>
-                      نقطة
-                    </Text>
-                  </View>
-                </Animated.View>
-
-                {activeCategory ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="العودة إلى كروت الأذكار"
-                    onPress={() => {
-                      playSound('tap');
-                      setActiveCategory(null);
-                    }}
-                    style={styles.backButton}>
-                    <Text
-                      style={[styles.backText, { color: theme.textPrimary }]}
-                      numberOfLines={1}>
-                      {activeCategory.title}
-                    </Text>
-                    <Ionicons
-                      name="arrow-forward"
-                      size={20}
-                      color={theme.primary}
-                    />
-                  </Pressable>
-                ) : (
-                  <View style={styles.titleCol}>
-                    <Text
-                      style={[
-                        styles.screenTitle,
-                        { color: theme.textPrimary },
-                      ]}>
-                      الأذكار والأدعية
-                    </Text>
-                    <Text
-                      style={[
-                        styles.sourceText,
-                        { color: theme.textSecondary },
-                      ]}>
-                      {SOURCE_LABELS[source]}
-                    </Text>
-                  </View>
-                )}
+    <View style={[styles.root, { backgroundColor: theme.background }]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.flex}>
+        {/* Classic Solid Green Top Header Bar matching Reference Screenshot */}
+        <View
+          style={[
+            styles.solidTopBar,
+            {
+              backgroundColor: headerBarBg,
+              paddingTop: insets.top + 8,
+            },
+          ]}>
+          <View style={styles.topBarInner}>
+            {/* Left: Compact Points Pill */}
+            <Animated.View style={[styles.topSideLeft, pointsPillStyle]}>
+              <View style={styles.headerPointsPill}>
+                <Coin3D size={16} />
+                <Text style={styles.headerPointsText}>{totalPoints}</Text>
               </View>
+            </Animated.View>
 
+            {/* Center: Title */}
+            <Text style={styles.topBarTitle} numberOfLines={1}>
+              {activeCategory ? activeCategory.title : 'الأذكار'}
+            </Text>
+
+            {/* Right: Back (in reader) or Search toggle (in grid) */}
+            <View style={styles.topSideRight}>
               {activeCategory ? (
-                <View style={styles.activeMetaRow}>
-                  <Text style={[styles.activeMeta, { color: theme.gold }]}>
-                    مكافأة القسم: +{activeCategory.bonusPoints} نقطة
-                  </Text>
-                  <Text style={[styles.activeMeta, { color: theme.primary }]}>
-                    كارت {activeCardIndex + 1} / {activeCategory.items.length}
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.searchRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="تحديث الأذكار من الإنترنت"
-                    onPress={() => void handleRefreshFromApi()}
-                    disabled={refreshing}
-                    style={[
-                      styles.refreshBtn,
-                      {
-                        backgroundColor: theme.surfaceMuted,
-                        borderColor: theme.border,
-                      },
-                    ]}>
-                    {refreshing ? (
-                      <ActivityIndicator size="small" color={theme.primary} />
-                    ) : (
-                      <Ionicons
-                        name="refresh-outline"
-                        size={19}
-                        color={theme.primary}
-                      />
-                    )}
-                  </Pressable>
-
-                  <View
-                    style={[
-                      styles.searchBox,
-                      {
-                        backgroundColor: theme.surfaceMuted,
-                        borderColor: theme.border,
-                      },
-                    ]}>
-                    <TextInput
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                      placeholder="ابحث في كروت الأذكار..."
-                      placeholderTextColor={theme.textMuted}
-                      textAlign="right"
-                      style={[styles.searchInput, { color: theme.textPrimary }]}
-                    />
-                    <Ionicons
-                      name="search"
-                      size={16}
-                      color={theme.textMuted}
-                    />
-                  </View>
-                </View>
-              )}
-            </GlassSurface>
-
-            {toast ? (
-              <Animated.View
-                entering={FadeInUp.duration(200)}
-                exiting={FadeOutUp.duration(180)}
-                style={styles.toastWrap}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="رجوع إلى قائمة الأذكار"
                   onPress={() => {
                     playSound('tap');
-                    setToast(null);
-                  }}>
-                  <GlassSurface
-                    variant="glass"
-                    intensity="strong"
-                    radius={Radius.lg}
-                    style={[styles.toastCard, { borderColor: theme.primary }]}>
-                    <View style={styles.toastTextWrap}>
-                      <Text
-                        style={[styles.toastTitle, { color: theme.primary }]}>
-                        {toast.title}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.toastBody,
-                          { color: theme.textPrimary },
-                        ]}>
-                        {toast.body}
-                      </Text>
-                    </View>
-                    <Coin3D size={24} />
-                  </GlassSurface>
+                    setActiveCategory(null);
+                  }}
+                  style={styles.topIconHit}>
+                  <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
                 </Pressable>
-              </Animated.View>
-            ) : null}
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="البحث في الأذكار"
+                  onPress={() => {
+                    playSound('tap');
+                    setSearchOpen((prev) => {
+                      if (prev) setSearchQuery('');
+                      return !prev;
+                    });
+                  }}
+                  style={styles.topIconHit}>
+                  <Ionicons
+                    name={searchOpen ? 'close' : 'search'}
+                    size={21}
+                    color="#FFFFFF"
+                  />
+                </Pressable>
+              )}
+            </View>
           </View>
 
-          {loading ? (
-            <View style={styles.loaderWrap}>
-              <ActivityIndicator size="large" color={theme.primary} />
-              <Text style={[styles.loaderText, { color: theme.textSecondary }]}>
-                جاري تحميل كروت الأذكار...
+          {searchOpen && !activeCategory ? (
+            <View style={styles.searchDropWrap}>
+              <View style={styles.searchDropInputBox}>
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="ابحث في أذكار حصن المسلم..."
+                  placeholderTextColor="rgba(255,255,255,0.7)"
+                  textAlign="right"
+                  style={styles.searchDropInput}
+                  autoFocus
+                />
+                <Ionicons
+                  name="search"
+                  size={16}
+                  color="rgba(255,255,255,0.8)"
+                />
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Encouragement Toast */}
+        {toast ? (
+          <Animated.View
+            entering={FadeInUp.duration(200)}
+            exiting={FadeOutUp.duration(180)}
+            style={styles.toastWrap}>
+            <Pressable
+              onPress={() => {
+                playSound('tap');
+                setToast(null);
+              }}>
+              <GlassSurface
+                variant="glass"
+                intensity="strong"
+                radius={Radius.lg}
+                style={[styles.toastCard, { borderColor: theme.gold }]}>
+                <View style={styles.toastTextWrap}>
+                  <Text style={[styles.toastTitle, { color: theme.primary }]}>
+                    {toast.title}
+                  </Text>
+                  <Text
+                    style={[styles.toastBody, { color: theme.textPrimary }]}>
+                    {toast.body}
+                  </Text>
+                </View>
+                <Coin3D size={24} />
+              </GlassSurface>
+            </Pressable>
+          </Animated.View>
+        ) : null}
+
+        {/* Content: Bento Cards Grid OR Swipeable Dua Deck */}
+        {loading ? (
+          <View style={styles.loaderWrap}>
+            <ActivityIndicator size="large" color={theme.primary} />
+            <Text style={[styles.loaderText, { color: theme.textSecondary }]}>
+              جاري تحميل الأذكار...
+            </Text>
+          </View>
+        ) : activeCategory ? (
+          <View style={styles.deckWrapper}>
+            <View style={styles.deckSubMeta}>
+              <Text style={[styles.deckSubText, { color: theme.gold }]}>
+                مكافأة القسم: +{activeCategory.bonusPoints} نقطة
+              </Text>
+              <Text style={[styles.deckSubText, { color: theme.primary }]}>
+                كارت {activeCardIndex + 1} / {activeCategory.items.length}
               </Text>
             </View>
-          ) : activeCategory ? (
+
             <FlatList
               ref={deckRef}
               key={`deck-${activeCategory.id}`}
@@ -676,43 +623,23 @@ export default function AdhkarScreen() {
               onMomentumScrollEnd={handleDeckScrollEnd}
               renderItem={renderDuaCardSlide}
             />
-          ) : (
-            <FlatList
-              key="categories-grid"
-              data={filteredCategories}
-              keyExtractor={(item) => item.id}
-              numColumns={2}
-              columnWrapperStyle={styles.gridRow}
-              renderItem={renderCategoryCard}
-              contentContainerStyle={styles.gridContent}
-              showsVerticalScrollIndicator={false}
-              ListHeaderComponent={
-                <View style={styles.summaryRow}>
-                  <Text
-                    style={[
-                      styles.summaryInline,
-                      { color: theme.textSecondary },
-                    ]}>
-                    أذكار اليوم: {doneDhikrToday.length}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.summaryInline,
-                      { color: theme.textSecondary },
-                    ]}>
-                    أقسام مكتملة: {doneCategoriesToday.length}
-                  </Text>
-                </View>
-              }
-              ListEmptyComponent={
-                <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                  لا توجد أذكار مطابقة للبحث
-                </Text>
-              }
-            />
-          )}
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+          </View>
+        ) : (
+          <FlatList
+            key="bento-adhkar"
+            data={bentoRows}
+            keyExtractor={(r) => r.id}
+            renderItem={renderBentoRow}
+            contentContainerStyle={styles.bentoContent}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+                لا توجد أذكار مطابقة للبحث
+              </Text>
+            }
+          />
+        )}
+      </KeyboardAvoidingView>
 
       <CandyBurstOverlay event={burstEvent} />
     </View>
@@ -723,117 +650,91 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  safeArea: {
-    flex: 1,
-  },
   flex: {
     flex: 1,
   },
-  headerContainer: {
+  solidTopBar: {
     paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.sm,
+    paddingBottom: 12,
     zIndex: 30,
+  },
+  topBarInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    maxWidth: 500,
+    width: '100%',
+    alignSelf: 'center',
+    minHeight: 36,
+  },
+  topSideLeft: {
+    width: 82,
+    alignItems: 'flex-start',
+  },
+  topSideRight: {
+    width: 82,
+    alignItems: 'flex-end',
+  },
+  topBarTitle: {
+    flex: 1,
+    fontFamily: AppFonts.bold,
+    fontSize: 18,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  headerPointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  headerPointsText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 13,
+    color: '#FFFFFF',
+  },
+  topIconHit: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchDropWrap: {
+    marginTop: 10,
     maxWidth: 500,
     width: '100%',
     alignSelf: 'center',
   },
-  headerCard: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-  },
-  pointsChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  pointsValue: {
-    fontFamily: AppFonts.bold,
-    fontSize: 16,
-  },
-  pointsUnit: {
-    fontFamily: AppFonts.medium,
-    fontSize: 12,
-  },
-  titleCol: {
-    alignItems: 'flex-end',
-    flex: 1,
-  },
-  screenTitle: {
-    fontFamily: AppFonts.bold,
-    fontSize: 19,
-    lineHeight: 25,
-  },
-  sourceText: {
-    fontFamily: AppFonts.regular,
-    fontSize: 12,
-  },
-  backButton: {
-    flex: 1,
-    minHeight: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: Spacing.sm,
-  },
-  backText: {
-    fontFamily: AppFonts.bold,
-    fontSize: 15,
-    flex: 1,
-    textAlign: 'right',
-  },
-  activeMetaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  activeMeta: {
-    fontFamily: AppFonts.semiBold,
-    fontSize: 12,
-  },
-  searchRow: {
+  searchDropInputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-  },
-  refreshBtn: {
-    width: 44,
-    height: 44,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchBox: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
     paddingHorizontal: Spacing.md,
-    height: 44,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    height: 40,
   },
-  searchInput: {
+  searchDropInput: {
     flex: 1,
     fontFamily: AppFonts.medium,
     fontSize: 14,
+    color: '#FFFFFF',
     paddingVertical: 0,
   },
   toastWrap: {
-    marginTop: Spacing.sm,
+    position: 'absolute',
+    top: 98,
+    left: Spacing.md,
+    right: Spacing.md,
+    zIndex: 50,
+    alignItems: 'center',
   },
   toastCard: {
+    width: '100%',
+    maxWidth: 460,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
@@ -856,6 +757,78 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'right',
   },
+  bentoContent: {
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 104 : 116,
+    gap: 8,
+    maxWidth: 520,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  wideTile: {
+    width: '100%',
+    height: 118,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+    justifyContent: 'flex-end',
+  },
+  pairRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  halfTile: {
+    flex: 1,
+    height: 124,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+    justifyContent: 'flex-end',
+  },
+  halfPlaceholder: {
+    flex: 1,
+  },
+  tileProgressBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.26)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: Radius.pill,
+  },
+  tileProgressText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
+  tileTitleWrap: {
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    alignItems: 'flex-end',
+  },
+  wideTileTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 20,
+    color: '#FFFFFF',
+    textAlign: 'right',
+    textShadowColor: 'rgba(0, 0, 0, 0.22)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  halfTileTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 17,
+    color: '#FFFFFF',
+    textAlign: 'right',
+    textShadowColor: 'rgba(0, 0, 0, 0.24)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
   loaderWrap: {
     flex: 1,
     alignItems: 'center',
@@ -866,86 +839,27 @@ const styles = StyleSheet.create({
     fontFamily: AppFonts.medium,
     fontSize: 15,
   },
-  gridContent: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: 120,
-    gap: Spacing.md,
-    maxWidth: 500,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  gridRow: {
-    gap: Spacing.md,
-  },
-  gridCardPressable: {
+  deckWrapper: {
     flex: 1,
   },
-  gridCategoryCard: {
-    flex: 1,
-    minHeight: 162,
-    padding: Spacing.md,
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-  },
-  gridCardTop: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  gridStatusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radius.pill,
-  },
-  gridStatusText: {
-    fontFamily: AppFonts.bold,
-    fontSize: 11,
-  },
-  gridCardTitle: {
-    fontFamily: AppFonts.bold,
-    fontSize: 14,
-    lineHeight: 22,
-    textAlign: 'right',
-  },
-  gridCardBottom: {
-    gap: 6,
-  },
-  miniBarTrack: {
-    height: 4,
-    borderRadius: Radius.pill,
-    overflow: 'hidden',
-  },
-  miniBarFill: {
-    height: '100%',
-    borderRadius: Radius.pill,
-  },
-  gridMetaRow: {
+  deckSubMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    maxWidth: 488,
+    width: '100%',
+    alignSelf: 'center',
   },
-  gridBonusText: {
-    fontFamily: AppFonts.semiBold,
-    fontSize: 11,
-  },
-  gridCountText: {
-    fontFamily: AppFonts.regular,
-    fontSize: 11,
-  },
-  summaryRow: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.xs,
-  },
-  summaryInline: {
+  deckSubText: {
     fontFamily: AppFonts.semiBold,
     fontSize: 13,
   },
   deckSlide: {
     flex: 1,
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingTop: Spacing.sm,
     paddingBottom: Platform.OS === 'ios' ? 104 : 114,
     alignItems: 'center',
     justifyContent: 'center',
