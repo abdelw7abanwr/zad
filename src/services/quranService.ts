@@ -166,6 +166,49 @@ const SURAH_NAME_BY_NUMBER = new Map<number, string>(
   SURAH_INDEX.map((s) => [s.number, s.name])
 );
 
+const MUSHAF_CDN_PRIMARY = 'https://android.quran.com/data/width_1260';
+const MUSHAF_CDN_SECONDARY = 'https://android.quran.com/data/width_1024';
+
+export function clampQuranPage(pageNumber: number): number {
+  return Math.max(1, Math.min(TOTAL_QURAN_PAGES, Math.round(pageNumber)));
+}
+
+export function getMushafPageImageUrl(
+  pageNumber: number,
+  quality: 'hd' | 'standard' = 'hd'
+): string {
+  const safePage = clampQuranPage(pageNumber);
+  const padded = String(safePage).padStart(3, '0');
+  const base = quality === 'hd' ? MUSHAF_CDN_PRIMARY : MUSHAF_CDN_SECONDARY;
+  return `${base}/page${padded}.png`;
+}
+
+export function getJuzForPage(pageNumber: number): number {
+  const safePage = clampQuranPage(pageNumber);
+  let juz = 1;
+  for (let i = 0; i < JUZ_START_PAGES.length; i += 1) {
+    if (safePage >= JUZ_START_PAGES[i]) {
+      juz = i + 1;
+    } else {
+      break;
+    }
+  }
+  return juz;
+}
+
+export function getSurahForPage(pageNumber: number): SurahIndexItem {
+  const safePage = clampQuranPage(pageNumber);
+  let current = SURAH_INDEX[0];
+  for (let i = 0; i < SURAH_INDEX.length; i += 1) {
+    if (safePage >= SURAH_INDEX[i].startPage) {
+      current = SURAH_INDEX[i];
+    } else {
+      break;
+    }
+  }
+  return current;
+}
+
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
 export function toArabicNumber(num: number): string {
