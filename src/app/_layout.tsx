@@ -1,12 +1,5 @@
-import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran';
-import {
-  IBMPlexSansArabic_400Regular,
-  IBMPlexSansArabic_500Medium,
-  IBMPlexSansArabic_600SemiBold,
-  IBMPlexSansArabic_700Bold,
-  useFonts,
-} from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -27,11 +20,11 @@ export default function RootLayout() {
   const isHydrated = useZadStore((state) => state.isHydrated);
 
   const [fontsLoaded, fontError] = useFonts({
-    IBMPlexSansArabic_400Regular,
-    IBMPlexSansArabic_500Medium,
-    IBMPlexSansArabic_600SemiBold,
-    IBMPlexSansArabic_700Bold,
-    AmiriQuran_400Regular,
+    IBMPlexSansArabic_400Regular: require('@/assets/fonts/IBMPlexSansArabic_400Regular.ttf'),
+    IBMPlexSansArabic_500Medium: require('@/assets/fonts/IBMPlexSansArabic_500Medium.ttf'),
+    IBMPlexSansArabic_600SemiBold: require('@/assets/fonts/IBMPlexSansArabic_600SemiBold.ttf'),
+    IBMPlexSansArabic_700Bold: require('@/assets/fonts/IBMPlexSansArabic_700Bold.ttf'),
+    AmiriQuran_400Regular: require('@/assets/fonts/AmiriQuran_400Regular.ttf'),
   });
 
   useEffect(() => {
