@@ -44,6 +44,7 @@ import {
 import { toArabicNumber } from '@/services/quranService';
 import { playSound } from '@/services/soundService';
 import { useZadStore } from '@/store/useZadStore';
+import { useAuthSyncStore } from '@/sync/syncEngine';
 import { toLocalIsoDate } from '@/utils/prayerTimes';
 
 type BentoRow =
@@ -216,6 +217,12 @@ export default function AdhkarScreen() {
     }
 
     const totalAwarded = result.pointsEarned + result.bonusEarned;
+    void useAuthSyncStore.getState().queuePointsEvent({
+      source: 'adhkar',
+      points: totalAwarded,
+      dateIso: todayIso,
+      refId: `${todayIso}:${item.id}`,
+    });
 
     setBurstEvent((prev) => ({
       id: (prev?.id ?? 0) + 1,

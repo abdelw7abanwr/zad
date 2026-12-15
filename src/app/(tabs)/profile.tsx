@@ -3,32 +3,43 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   FlatList,
+  KeyboardAvoidingView,
   Linking,
+  Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CustomerApiError, getDeviceTimezone } from '@/api/customerApi';
 import { AuroraBackdrop } from '@/components/AuroraBackdrop';
+import { AvatarPickerModal } from '@/components/AvatarPickerModal';
 import { formatArabicDate } from '@/components/DateOfBirthPicker';
 import { GlassSurface } from '@/components/GlassSurface';
 import {
   AdhkarIcon3D,
   Coin3D,
   MushafIcon3D,
-  RankBadge3D,
   TrophyBadge3D,
 } from '@/components/Icons3D';
+import { SyncStatusBanner } from '@/components/SyncStatusBanner';
+import { getAvatarById } from '@/constants/avatars';
 import { AppFonts } from '@/constants/fonts';
 import { PRAYERS } from '@/constants/prayers';
 import { Radius, Spacing, ThemePreference } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { playSound } from '@/services/soundService';
 import { useZadStore } from '@/store/useZadStore';
+import { useAuthSyncStore } from '@/sync/syncEngine';
 import { PrayerMeta } from '@/types/zad';
 import {
   calculateAgeYears,
@@ -39,7 +50,6 @@ import {
 
 interface RankInfo {
   title: string;
-  tier: 'bronze' | 'silver' | 'emerald' | 'gold';
   nextTitle: string | null;
   progress: number;
   remaining: number;
@@ -49,7 +59,6 @@ function getRankInfo(points: number): RankInfo {
   if (points >= 800) {
     return {
       title: 'المستوى المتقدم',
-      tier: 'gold',
       nextTitle: null,
       progress: 1,
       remaining: 0,
@@ -58,7 +67,6 @@ function getRankInfo(points: number): RankInfo {
   if (points >= 400) {
     return {
       title: 'مستوى الثبات',
-      tier: 'emerald',
       nextTitle: 'المستوى المتقدم',
       progress: (points - 400) / 400,
       remaining: 800 - points,
@@ -67,7 +75,6 @@ function getRankInfo(points: number): RankInfo {
   if (points >= 150) {
     return {
       title: 'مستوى المواظبة',
-      tier: 'silver',
       nextTitle: 'مستوى الثبات',
       progress: (points - 150) / 250,
       remaining: 400 - points,
@@ -75,7 +82,6 @@ function getRankInfo(points: number): RankInfo {
   }
   return {
     title: 'المستوى التأسيسي',
-    tier: 'bronze',
     nextTitle: 'مستوى المواظبة',
     progress: points / 150,
     remaining: 150 - points,
@@ -110,11 +116,7 @@ function SectionTitleRow({
   return (
     <View style={styles.sectionHeader}>
       {badge ? (
-        <Text
-          style={[
-            styles.sectionBadge,
-            { color: badgeColor ?? textColor },
-          ]}>
+        <Text style={[styles.sectionBadge, { color: badgeColor ?? textColor }]}>
           {badge}
         </Text>
       ) : (
@@ -131,7 +133,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
 
   const profile = useZadStore((state) => state.profile);
-  const totalPoints = useZadStore((state) => state.totalPoints);
+  const localTotalPoints = useZadStore((state) => state.totalPoints);
   const totalPrayersCount = useZadStore((state) => state.totalPrayersCount);
   const totalAdhkarCount = useZadStore((state) => state.totalAdhkarCount);
   const totalQuranPagesCount = useZadStore(
@@ -146,8 +148,27 @@ export default function ProfileScreen() {
   const setHapticsPreference = useZadStore(
     (state) => state.setHapticsPreference
   );
+  const showIslandNotice = useZadStore((state) => state.showIslandNotice);
+
+  const customer = useAuthSyncStore((s) => s.customer);
+  const isOnline = useAuthSyncStore((s) => s.isOnline);
+  const accountBlocked = useAuthSyncStore((s) => s.accountBlocked);
+  const updateProfileOfflineFirst = useAuthSyncStore(
+    (s) => s.updateProfileOfflineFirst
+  );
+  const rotateRecoveryOnline = useAuthSyncStore((s) => s.rotateRecoveryOnline);
+  const logoutAccount = useAuthSyncStore((s) => s.logoutAccount);
 
   const [now, setNow] = useState(() => new Date());
+  const [avatarPickerVisible, setAvatarPickerVisible] = useState(false);
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editAlias, setEditAlias] = useState('');
+  const [editTimezone, setEditTimezone] = useState('');
+  const [editAvatarId, setEditAvatarId] = useState(1);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [rotatingRecovery, setRotatingRecovery] = useState(false);
 
   useEffect(() => {
     if (!profile) {
@@ -171,7 +192,175 @@ export default function ProfileScreen() {
   const isFemale = profile.gender === 'female';
   const age = calculateAgeYears(profile.birthDate, now);
   const todayDone = completedByDate[todayIso] ?? [];
-  const rank = getRankInfo(totalPoints);
+
+  // Server wins for server-owned fields (`total_points`, `level`) when available
+  const displayPoints = Math.max(
+    localTotalPoints,
+    customer?.total_points ?? profile.serverTotalPoints ?? 0
+  );
+  const rank = getRankInfo(displayPoints);
+  const displayLevelTitle = customer?.level
+    ? String(customer.level)
+    : rank.title;
+  const activeAvatar = getAvatarById(
+    customer?.avatar_id ?? profile.avatarId ?? (isFemale ? 11 : 1)
+  );
+  const displayUid = customer?.uid ?? profile.uid ?? null;
+  const displayAlias = customer?.alias ?? profile.alias ?? null;
+
+  const openEditModal = () => {
+    if (accountBlocked) {
+      playSound('locked');
+      showIslandNotice({
+        variant: 'locked',
+        title: 'الحساب موقوف',
+        body: 'لا يمكن تعديل الملف الشخصي بينما الحساب موقوف.',
+      });
+      return;
+    }
+    playSound('tap');
+    setEditName(customer?.name ?? profile.fullName);
+    setEditAlias(customer?.alias ?? profile.alias ?? '');
+    setEditTimezone(customer?.timezone ?? profile.timezone ?? getDeviceTimezone());
+    setEditAvatarId(activeAvatar.id);
+    setEditError(null);
+    setEditModalVisible(true);
+  };
+
+  const handleQuickAvatarChange = async (newAvatarId: number) => {
+    if (accountBlocked) {
+      playSound('locked');
+      return;
+    }
+    if (editModalVisible) {
+      setEditAvatarId(newAvatarId);
+      return;
+    }
+    try {
+      await updateProfileOfflineFirst({ avatar_id: newAvatarId });
+      showIslandNotice({
+        variant: 'points',
+        title: 'تم تحديث الشخصية',
+        body: isOnline
+          ? 'تم حفظ شخصيتك ثلاثية الأبعاد ومزامنتها.'
+          : 'تم الحفظ محلياً وستُزامن تلقائياً عند عودة الإنترنت.',
+      });
+    } catch {
+      playSound('locked');
+    }
+  };
+
+  const handleSaveProfileEdit = async () => {
+    const trimmed = editName.trim().replace(/\s+/g, ' ');
+    if (trimmed.length < 2) {
+      playSound('locked');
+      setEditError('يرجى إدخال اسم صحيح لا يقل عن حرفين.');
+      return;
+    }
+
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      // Strictly allowed PATCH /me fields only (never gender or date_of_birth)
+      await updateProfileOfflineFirst({
+        name: trimmed,
+        alias: editAlias.trim() || null,
+        avatar_id: editAvatarId,
+        timezone: editTimezone.trim() || getDeviceTimezone(),
+      });
+      playSound('prayer');
+      setEditModalVisible(false);
+      showIslandNotice({
+        variant: 'points',
+        title: 'تم حفظ التعديلات',
+        body: isOnline
+          ? 'تم تحديث بيانات ملفك ومزامنتها مع الخادم.'
+          : 'تم الحفظ محلياً في طابور المزامنة وسيُرفع تلقائياً عند الاتصال.',
+      });
+    } catch (err) {
+      playSound('locked');
+      setEditError(
+        err instanceof CustomerApiError
+          ? err.message
+          : 'تعذر حفظ التعديلات حالياً.'
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleRotateRecoveryPress = () => {
+    if (!displayUid) {
+      playSound('locked');
+      router.push('/qr-login');
+      return;
+    }
+    if (!isOnline) {
+      playSound('locked');
+      showIslandNotice({
+        variant: 'locked',
+        title: 'يلزم اتصال بالإنترنت',
+        body: 'تدوير رمز الاسترداد وإصدار بطاقة QR جديدة يتطلب اتصالاً بالإنترنت.',
+      });
+      return;
+    }
+
+    playSound('tap');
+    Alert.alert(
+      'إصدار بطاقة استرداد جديدة',
+      'عند إصدار بطاقة QR جديدة ستتوقف البطاقة القديمة فوراً وتُسجَّل الأجهزة الأخرى خروجاً. هل تريد المتابعة؟',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'إصدار الآن',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setRotatingRecovery(true);
+              try {
+                await rotateRecoveryOnline();
+                playSound('fanfare');
+                router.push('/recovery-card');
+              } catch (err) {
+                playSound('locked');
+                showIslandNotice({
+                  variant: 'locked',
+                  title: 'تعذر تدوير الرمز',
+                  body:
+                    err instanceof CustomerApiError
+                      ? err.message
+                      : 'تحقق من اتصال الإنترنت ثم أعد المحاولة.',
+                });
+              } finally {
+                setRotatingRecovery(false);
+              }
+            })();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleLogoutPress = () => {
+    playSound('tap');
+    Alert.alert(
+      'تسجيل الخروج',
+      'تأكد من احتفاظك ببطاقة QR الخاصة بك لتتمكن من العودة لحسابك لاحقاً. هل تريد تسجيل الخروج؟',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'تسجيل الخروج',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              await logoutAccount();
+              router.replace('/');
+            })();
+          },
+        },
+      ]
+    );
+  };
 
   const handleToggleSound = async (next: boolean) => {
     await setSoundPreference(next);
@@ -275,6 +464,8 @@ export default function ProfileScreen() {
     );
   };
 
+  const modalAvatar = getAvatarById(editAvatarId);
+
   return (
     <View style={styles.root}>
       <AuroraBackdrop />
@@ -293,7 +484,7 @@ export default function ProfileScreen() {
             <View style={styles.topSideLeft}>
               <View style={styles.headerPointsPill}>
                 <Coin3D size={16} />
-                <Text style={styles.headerPointsText}>{totalPoints}</Text>
+                <Text style={styles.headerPointsText}>{displayPoints}</Text>
               </View>
             </View>
 
@@ -328,7 +519,7 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.headerSections}>
-              {/* 1. Centered 3D Diorama Identity & Rank Card */}
+              {/* 1. Centered 3D Diorama Identity & 3D Avatar Card */}
               <GlassSurface
                 variant="surface"
                 radius={Radius.xl}
@@ -345,14 +536,10 @@ export default function ProfileScreen() {
                     style={[StyleSheet.absoluteFill, styles.heroBannerTint]}
                   />
 
-                  {/* Inline Quick Edit Pill on Banner */}
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="تعديل البيانات الشخصية"
-                    onPress={() => {
-                      playSound('tap');
-                      router.push('/?edit=1');
-                    }}
+                    onPress={openEditModal}
                     style={styles.bannerEditBtn}>
                     <Ionicons
                       name="create-outline"
@@ -361,22 +548,66 @@ export default function ProfileScreen() {
                     />
                     <Text style={styles.bannerEditText}>تعديل</Text>
                   </Pressable>
+
+                  {displayUid ? (
+                    <View style={styles.bannerUidPill}>
+                      <Text style={styles.bannerUidText}>{displayUid}</Text>
+                    </View>
+                  ) : null}
                 </View>
 
                 <View style={styles.heroBody}>
-                  {/* Centered 3D Rank Medallion */}
-                  <View
-                    style={[
-                      styles.rankPedestal,
-                      { backgroundColor: isDark ? '#05221B' : '#B9923F' },
-                    ]}>
-                    <RankBadge3D tier={rank.tier} size={66} />
-                  </View>
+                  {/* Interactive 3D Avatar Medallion */}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="تغيير الشخصية ثلاثية الأبعاد"
+                    onPress={() => {
+                      if (accountBlocked) {
+                        playSound('locked');
+                        return;
+                      }
+                      playSound('tap');
+                      setAvatarPickerVisible(true);
+                    }}
+                    style={styles.avatarTapWrap}>
+                    <View
+                      style={[
+                        styles.avatarPedestal,
+                        { backgroundColor: isDark ? '#05221B' : '#B9923F' },
+                      ]}>
+                      <View style={styles.avatarRing}>
+                        <Image
+                          source={activeAvatar.source}
+                          style={styles.avatarImg}
+                          contentFit="cover"
+                          alt={activeAvatar.labelAr}
+                          accessibilityLabel={activeAvatar.labelAr}
+                        />
+                      </View>
+                    </View>
+                    <View
+                      style={[
+                        styles.avatarCameraBadge,
+                        {
+                          backgroundColor: theme.primary,
+                          borderColor: '#F2D583',
+                        },
+                      ]}>
+                      <Ionicons name="images-outline" size={13} color="#FFFFFF" />
+                    </View>
+                  </Pressable>
 
                   <Text
                     style={[styles.fullName, { color: theme.textPrimary }]}>
-                    {profile.fullName}
+                    {customer?.name ?? profile.fullName}
                   </Text>
+
+                  {displayAlias ? (
+                    <Text
+                      style={[styles.aliasText, { color: theme.primary }]}>
+                      @{displayAlias}
+                    </Text>
+                  ) : null}
 
                   <View
                     style={[
@@ -387,7 +618,7 @@ export default function ProfileScreen() {
                       },
                     ]}>
                     <Text style={[styles.rankPillText, { color: theme.gold }]}>
-                      {rank.title}
+                      {displayLevelTitle}
                     </Text>
                   </View>
 
@@ -441,7 +672,7 @@ export default function ProfileScreen() {
                     </View>
                   </View>
 
-                  {/* Two Clean Summary Strip Tiles (Streak & Completed Days) */}
+                  {/* Streak & Completed Days */}
                   <View style={styles.streakStripRow}>
                     <View
                       style={[
@@ -504,7 +735,12 @@ export default function ProfileScreen() {
                 </View>
               </GlassSurface>
 
-              {/* 2. Spacious 2x2 3D Stats Bento Section */}
+              {/* 2. Persistent Sync Status Indicator */}
+              <SyncStatusBanner
+                onReloginPress={() => router.push('/qr-login')}
+              />
+
+              {/* 3. Spacious 2x2 3D Stats Bento Section */}
               <View style={styles.sectionGroup}>
                 <SectionTitleRow
                   title="إحصائيات إنجازك"
@@ -555,7 +791,7 @@ export default function ProfileScreen() {
                             styles.bentoStatValue,
                             { color: theme.gold },
                           ]}>
-                          {totalPoints}
+                          {displayPoints}
                         </Text>
                       </View>
                       <Text
@@ -618,7 +854,7 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {/* 3. Today's Prayer Schedule Header */}
+              {/* 4. Today's Prayer Schedule Header */}
               <View style={styles.prayerSectionHeader}>
                 <SectionTitleRow
                   title="مواقيت صلوات اليوم"
@@ -631,7 +867,7 @@ export default function ProfileScreen() {
           }
           ListFooterComponent={
             <View style={styles.footerWrap}>
-              {/* 4. Preferences & Settings Section */}
+              {/* 5. Preferences & Settings */}
               <View style={styles.sectionGroup}>
                 <SectionTitleRow
                   title="التفضيلات والمظهر"
@@ -788,10 +1024,10 @@ export default function ProfileScreen() {
                 </GlassSurface>
               </View>
 
-              {/* 5. Account, Policies & Legal Section */}
+              {/* 6. Account, QR Security & Legal Section */}
               <View style={styles.sectionGroup}>
                 <SectionTitleRow
-                  title="الحساب والسياسات"
+                  title="الحساب والأمان والسياسات"
                   textColor={theme.textPrimary}
                 />
 
@@ -802,10 +1038,7 @@ export default function ProfileScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="تعديل البيانات الشخصية"
-                    onPress={() => {
-                      playSound('tap');
-                      router.push('/?edit=1');
-                    }}
+                    onPress={openEditModal}
                     style={({ pressed }) => [
                       styles.linkRow,
                       { opacity: pressed ? 0.72 : 1 },
@@ -821,7 +1054,7 @@ export default function ProfileScreen() {
                           styles.linkRowTitle,
                           { color: theme.textPrimary },
                         ]}>
-                        تعديل البيانات الشخصية
+                        تعديل الاسم والأفاتار والكنية
                       </Text>
                       <View
                         style={[
@@ -832,6 +1065,56 @@ export default function ProfileScreen() {
                           name="person-outline"
                           size={18}
                           color={theme.primary}
+                        />
+                      </View>
+                    </View>
+                  </Pressable>
+
+                  <View
+                    style={[styles.divider, { backgroundColor: theme.border }]}
+                  />
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      displayUid
+                        ? 'إصدار بطاقة QR جديدة'
+                        : 'تسجيل الدخول ببطاقة QR'
+                    }
+                    disabled={rotatingRecovery}
+                    onPress={handleRotateRecoveryPress}
+                    style={({ pressed }) => [
+                      styles.linkRow,
+                      { opacity: pressed ? 0.72 : 1 },
+                    ]}>
+                    {rotatingRecovery ? (
+                      <ActivityIndicator size="small" color={theme.gold} />
+                    ) : (
+                      <Ionicons
+                        name="chevron-back"
+                        size={18}
+                        color={theme.textMuted}
+                      />
+                    )}
+                    <View style={styles.linkRowRight}>
+                      <Text
+                        style={[
+                          styles.linkRowTitle,
+                          { color: theme.textPrimary },
+                        ]}>
+                        {displayUid
+                          ? 'تدوير رمز الاسترداد (بطاقة QR جديدة)'
+                          : 'ربط حساب سحابي ببطاقة QR'}
+                      </Text>
+                      <View
+                        style={[
+                          styles.rowIconBadge,
+                          { backgroundColor: theme.goldSoft },
+                        ]}>
+                        <Ionicons
+                          name="qr-code-outline"
+                          size={18}
+                          color={theme.gold}
                         />
                       </View>
                     </View>
@@ -920,10 +1203,46 @@ export default function ProfileScreen() {
                       </View>
                     </View>
                   </Pressable>
+
+                  <View
+                    style={[styles.divider, { backgroundColor: theme.border }]}
+                  />
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="تسجيل الخروج"
+                    onPress={handleLogoutPress}
+                    style={({ pressed }) => [
+                      styles.linkRow,
+                      { opacity: pressed ? 0.72 : 1 },
+                    ]}>
+                    <Ionicons
+                      name="chevron-back"
+                      size={18}
+                      color={theme.danger}
+                    />
+                    <View style={styles.linkRowRight}>
+                      <Text
+                        style={[styles.linkRowTitle, { color: theme.danger }]}>
+                        تسجيل الخروج
+                      </Text>
+                      <View
+                        style={[
+                          styles.rowIconBadge,
+                          { backgroundColor: theme.dangerSoft },
+                        ]}>
+                        <Ionicons
+                          name="log-out-outline"
+                          size={18}
+                          color={theme.danger}
+                        />
+                      </View>
+                    </View>
+                  </Pressable>
                 </GlassSurface>
               </View>
 
-              {/* 6. Sadaqah Jariyah & Optional Developer Support */}
+              {/* 7. Sadaqah Jariyah & Optional Developer Support */}
               <GlassSurface
                 variant="surface"
                 radius={Radius.xl}
@@ -1015,7 +1334,7 @@ export default function ProfileScreen() {
                 </Pressable>
               </GlassSurface>
 
-              {/* 7. Open Source, Free, Ad-Free & Developer Credits */}
+              {/* 8. Open Source, Free, Ad-Free & Developer Credits */}
               <View style={styles.creditsFooter}>
                 <View
                   style={[
@@ -1103,6 +1422,208 @@ export default function ProfileScreen() {
           }
         />
       </View>
+
+      {/* Offline-First Allowed Fields Edit Modal */}
+      <Modal
+        visible={editModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              playSound('tap');
+              setEditModalVisible(false);
+            }}
+          />
+          <GlassSurface
+            variant="surface"
+            radius={Radius.xl}
+            style={styles.editSheet}>
+            <View style={styles.modalHeader}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="إغلاق"
+                onPress={() => {
+                  playSound('tap');
+                  setEditModalVisible(false);
+                }}
+                style={[
+                  styles.closeBtn,
+                  { backgroundColor: theme.surfaceMuted },
+                ]}>
+                <Ionicons name="close" size={20} color={theme.textSecondary} />
+              </Pressable>
+              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
+                تعديل الملف الشخصي
+              </Text>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.editFormBody}>
+              {/* Avatar Row */}
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  setAvatarPickerVisible(true);
+                }}
+                style={styles.editAvatarRow}>
+                <View style={styles.editAvatarRing}>
+                  <Image
+                    source={modalAvatar.source}
+                    style={styles.avatarImg}
+                    contentFit="cover"
+                    alt={modalAvatar.labelAr}
+                    accessibilityLabel={modalAvatar.labelAr}
+                  />
+                </View>
+                <Text style={[styles.editAvatarHint, { color: theme.primary }]}>
+                  اضغط لتغيير الشخصية (20 أفاتار 3D)
+                </Text>
+              </Pressable>
+
+              {/* Allowed: Name */}
+              <View style={styles.editFieldGroup}>
+                <Text style={[styles.editLabel, { color: theme.textPrimary }]}>
+                  الاسم الكامل
+                </Text>
+                <TextInput
+                  value={editName}
+                  onChangeText={(t) => {
+                    setEditName(t);
+                    setEditError(null);
+                  }}
+                  placeholder="الاسم الكامل"
+                  placeholderTextColor={theme.textMuted}
+                  textAlign="right"
+                  style={[
+                    styles.editInput,
+                    {
+                      backgroundColor: theme.surfaceMuted,
+                      borderColor: theme.border,
+                      color: theme.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              {/* Allowed: Alias */}
+              <View style={styles.editFieldGroup}>
+                <Text style={[styles.editLabel, { color: theme.textPrimary }]}>
+                  الكنية / الاسم المختصر (اختياري)
+                </Text>
+                <TextInput
+                  value={editAlias}
+                  onChangeText={setEditAlias}
+                  placeholder="مثال: أبو عبد الله"
+                  placeholderTextColor={theme.textMuted}
+                  textAlign="right"
+                  style={[
+                    styles.editInput,
+                    {
+                      backgroundColor: theme.surfaceMuted,
+                      borderColor: theme.border,
+                      color: theme.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              {/* Allowed: Timezone */}
+              <View style={styles.editFieldGroup}>
+                <Text style={[styles.editLabel, { color: theme.textPrimary }]}>
+                  المنطقة الزمنية
+                </Text>
+                <TextInput
+                  value={editTimezone}
+                  onChangeText={setEditTimezone}
+                  placeholder="Africa/Cairo"
+                  placeholderTextColor={theme.textMuted}
+                  textAlign="left"
+                  style={[
+                    styles.editInput,
+                    {
+                      backgroundColor: theme.surfaceMuted,
+                      borderColor: theme.border,
+                      color: theme.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              {/* Read-Only Locked Fields (gender & date_of_birth forbidden in PATCH /me) */}
+              <View
+                style={[
+                  styles.lockedMetaBox,
+                  {
+                    backgroundColor: theme.surfaceMuted,
+                    borderColor: theme.border,
+                  },
+                ]}>
+                <View style={styles.lockedHeader}>
+                  <Text
+                    style={[
+                      styles.lockedTitle,
+                      { color: theme.textSecondary },
+                    ]}>
+                    حقول ثابتة بعد التسجيل (للقراءة فقط)
+                  </Text>
+                  <Ionicons
+                    name="lock-closed-outline"
+                    size={15}
+                    color={theme.textMuted}
+                  />
+                </View>
+                <Text
+                  style={[styles.lockedText, { color: theme.textMuted }]}>
+                  النوع: {isFemale ? 'أنثى' : 'ذكر'} | تاريخ الميلاد:{' '}
+                  {formatArabicDate(profile.birthDate)}
+                </Text>
+              </View>
+
+              {editError ? (
+                <Text style={[styles.editErrorText, { color: theme.danger }]}>
+                  {editError}
+                </Text>
+              ) : null}
+
+              <Pressable
+                disabled={savingEdit}
+                onPress={() => void handleSaveProfileEdit()}
+                style={[
+                  styles.saveEditBtn,
+                  {
+                    backgroundColor: theme.primary,
+                    borderColor: '#F2D583',
+                    borderBottomColor: '#05221B',
+                  },
+                ]}>
+                {savingEdit ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveEditText}>
+                    {isOnline
+                      ? 'حفظ ومزامنة الآن'
+                      : 'حفظ محلياً (يُزامن عند الاتصال)'}
+                  </Text>
+                )}
+              </Pressable>
+            </ScrollView>
+          </GlassSurface>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <AvatarPickerModal
+        visible={avatarPickerVisible}
+        selectedId={editModalVisible ? editAvatarId : activeAvatar.id}
+        onSelect={(id) => void handleQuickAvatarChange(id)}
+        onClose={() => setAvatarPickerVisible(false)}
+      />
     </View>
   );
 }
@@ -1171,7 +1692,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   headerSections: {
-    gap: Spacing.xl,
+    gap: Spacing.lg,
     marginBottom: Spacing.xs,
   },
   sectionGroup: {
@@ -1229,22 +1750,74 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#FFFFFF',
   },
+  bannerUidPill: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(8, 42, 34, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(242, 213, 131, 0.55)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  bannerUidText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 11,
+    color: '#F2D583',
+    letterSpacing: 0.5,
+  },
   heroBody: {
     alignItems: 'center',
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xl,
     gap: Spacing.sm,
   },
-  rankPedestal: {
-    borderRadius: 36,
-    paddingBottom: 5,
-    marginTop: -36,
+  avatarTapWrap: {
+    marginTop: -44,
+    position: 'relative',
+    alignItems: 'center',
+  },
+  avatarPedestal: {
+    width: 88,
+    height: 94,
+    borderRadius: 44,
+    paddingBottom: 6,
+    alignItems: 'center',
+  },
+  avatarRing: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 3,
+    borderColor: '#F2D583',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    bottom: 4,
+    right: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fullName: {
     fontFamily: AppFonts.extraBold,
     fontSize: 22,
     textAlign: 'center',
     marginTop: 2,
+  },
+  aliasText: {
+    fontFamily: AppFonts.semiBold,
+    fontSize: 13,
+    marginTop: -4,
   },
   rankPill: {
     paddingHorizontal: 14,
@@ -1586,6 +2159,109 @@ const styles = StyleSheet.create({
   creditPillTextWhite: {
     fontFamily: AppFonts.bold,
     fontSize: 13,
+    color: '#FFFFFF',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(6, 20, 16, 0.62)',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.lg,
+  },
+  editSheet: {
+    padding: Spacing.xl,
+    maxHeight: '84%',
+    gap: Spacing.md,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  closeBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 18,
+  },
+  editFormBody: {
+    gap: Spacing.md,
+    paddingVertical: 4,
+  },
+  editAvatarRow: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  editAvatarRing: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    borderWidth: 2.5,
+    borderColor: '#F2D583',
+    overflow: 'hidden',
+  },
+  editAvatarHint: {
+    fontFamily: AppFonts.bold,
+    fontSize: 12,
+  },
+  editFieldGroup: {
+    gap: 6,
+  },
+  editLabel: {
+    fontFamily: AppFonts.semiBold,
+    fontSize: 13,
+    textAlign: 'right',
+  },
+  editInput: {
+    minHeight: 46,
+    borderRadius: Radius.md,
+    borderWidth: 1.2,
+    paddingHorizontal: Spacing.md,
+    fontFamily: AppFonts.medium,
+    fontSize: 15,
+  },
+  lockedMetaBox: {
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    gap: 4,
+  },
+  lockedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
+  lockedTitle: {
+    fontFamily: AppFonts.bold,
+    fontSize: 12,
+  },
+  lockedText: {
+    fontFamily: AppFonts.medium,
+    fontSize: 12,
+    textAlign: 'right',
+  },
+  editErrorText: {
+    fontFamily: AppFonts.medium,
+    fontSize: 12,
+    textAlign: 'right',
+  },
+  saveEditBtn: {
+    minHeight: 50,
+    borderRadius: Radius.md,
+    borderWidth: 1.4,
+    borderBottomWidth: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  saveEditText: {
+    fontFamily: AppFonts.bold,
+    fontSize: 15,
     color: '#FFFFFF',
   },
 });

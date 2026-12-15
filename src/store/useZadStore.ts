@@ -81,6 +81,7 @@ interface ZadStore extends PersistedState {
   islandNotice: IslandNotice | null;
   hydrate: () => Promise<void>;
   saveProfile: (profile: UserProfile) => Promise<void>;
+  clearProfile: () => Promise<void>;
   setSoundPreference: (enabled: boolean) => Promise<void>;
   setHapticsPreference: (enabled: boolean) => Promise<void>;
   setThemePreference: (pref: ThemePreference) => Promise<void>;
@@ -303,6 +304,11 @@ export const useZadStore = create<ZadStore>((set, get) => ({
         profile.joinedDateIso ?? existingJoined ?? toLocalIsoDate(new Date()),
     };
     set({ profile: cleaned });
+    await persistState(extractPersisted(get()));
+  },
+
+  clearProfile: async () => {
+    set({ profile: null });
     await persistState(extractPersisted(get()));
   },
 

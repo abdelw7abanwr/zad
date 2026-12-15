@@ -51,6 +51,7 @@
 
 ## المميزات الرئيسية
 
+- **المصادقة ببطاقة QR والمزامنة دون إنترنت (Offline-First):** فتح حساب جديد أو تسجيل الدخول بمسح بطاقة QR محلياً على الجهاز دون رفع أي صور، مع 20 أفاتار ثلاثي الأبعاد مدمجة محلياً، وحفظ آمن لبيانات الدخول عبر `expo-secure-store`، وطابور مزامنة تلقائي (`Outbox`) عند عودة الإنترنت ([توثيق المزامنة](./docs/offline-sync.md)).
 - **خريطة الصلوات اليومية (مسار تصاعدي لأعلى):** مسار يومي يبدأ من الفجر صعوداً عبر الفروض الخمسة مع عرض التواريخ الحقيقية ومواقيت الصلاة الفلكية، مع منع تسجيل أي يوم لم يأتِ أو فرض لم يحن وقته بعد.
 - **المصحف الشريف بتصميم المصحف المدني (15 سطراً):** عرض بملء الشاشة لصفحات مصحف المدينة النبوية عالية الدقة (مجمع الملك فهد) على ورق كريمي دافئ ووضع ليلي مريح، مع تمرير أفقي يميناً ويساراً عبر الـ 604 صفحة وتخزين محلي للقراءة دون إنترنت، و**احتساب النقاط تلقائياً** (+15 نقطة لكل صفحة و+40 نقطة عند إتمام الورد اليومي) وفهرس سريع للسور والأجزاء وأرقام الصفحات.
 - **كروت الأذكار والأدعية (حصن المسلم):** جلب كامل أذكار حصن المسلم وتخزينها محلياً للعمل دون اتصال، مع عرضها في كروت تفاعلية قابلة للتمرير وحلقة تسبيح دائرية ونقاط ومكافآت.
@@ -97,6 +98,7 @@ Zad will always remain free and ad-free. If you would like to support the develo
 
 ## Key Features
 
+- **Offline-First QR Auth, 20 Local 3D Avatars & Auto-Sync:** Account registration with one-time scannable QR recovery card, local on-device QR login (`expo-camera`), 20 bundled 3D avatars (`avatar_id: 1..20`), `expo-secure-store` credential persistence, and FIFO outbox sync on reconnect ([Offline Sync Architecture](./docs/offline-sync.md)).
 - **Upward Daily Prayer Map (Real Dates & Time Locks):** An upward journey path climbing from Fajr through Dhuhr, Asr, Maghrib, and Isha for each calendar date. Astronomical prayer time calculations prevent logging future days or prayers whose Adhan time has not yet arrived, while rewarding completed prayers and daily streaks with points and dignified Arabic encouragement.
 - **Authentic 15-Line Madani Mushaf & Daily Wird:** Full-screen distraction-free HD King Fahd Complex Madani Mushaf pages rendered on warm parchment (`#FAF6EA` light / `#081411` dark), right-to-left horizontal swiping across all 604 pages, tap-to-reveal reading controls (Surah/Juz/Page index & Daily Wird goal), offline disk caching & prefetching, and **automatic point rewards** (`+15` per page, `+40` Daily Wird bonus).
 - **Interactive Hisn Al-Muslim Adhkar Cards:** Fetches the complete Hisn Al-Muslim collection with offline caching, presented as a 2-column category grid and horizontally swipeable Dua cards with a circular Tasbih progress ring and unified points.

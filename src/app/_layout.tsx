@@ -12,6 +12,7 @@ import { AnimatedSplashOverlay } from '@/components/AnimatedSplashOverlay';
 import { DynamicIslandNotice } from '@/components/DynamicIslandNotice';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useZadStore } from '@/store/useZadStore';
+import { useAuthSyncStore } from '@/sync/syncEngine';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -20,6 +21,8 @@ export default function RootLayout() {
 
   const hydrate = useZadStore((state) => state.hydrate);
   const isHydrated = useZadStore((state) => state.isHydrated);
+  const initAuthSync = useAuthSyncStore((state) => state.initialize);
+  const isAuthSyncReady = useAuthSyncStore((state) => state.initialized);
 
   const [fontsLoaded, fontError] = useFonts({
     BalooBhaijaan2_400Regular: require('@/assets/fonts/BalooBhaijaan2_400Regular.ttf'),
@@ -31,16 +34,19 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    void (async () => {
+      await hydrate();
+      await initAuthSync();
+    })();
+  }, [hydrate, initAuthSync]);
 
   useEffect(() => {
-    if ((fontsLoaded || fontError) && isHydrated) {
+    if ((fontsLoaded || fontError) && isHydrated && isAuthSyncReady) {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [fontsLoaded, fontError, isHydrated]);
+  }, [fontsLoaded, fontError, isHydrated, isAuthSyncReady]);
 
-  if ((!fontsLoaded && !fontError) || !isHydrated) {
+  if ((!fontsLoaded && !fontError) || !isHydrated || !isAuthSyncReady) {
     return null;
   }
 
@@ -56,6 +62,18 @@ export default function RootLayout() {
               animation: 'fade',
             }}>
             <Stack.Screen name="index" />
+            <Stack.Screen
+              name="register"
+              options={{ animation: 'slide_from_left' }}
+            />
+            <Stack.Screen
+              name="qr-login"
+              options={{ animation: 'slide_from_left' }}
+            />
+            <Stack.Screen
+              name="recovery-card"
+              options={{ animation: 'fade' }}
+            />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="terms" options={{ animation: 'slide_from_left' }} />
             <Stack.Screen

@@ -44,6 +44,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { playSound } from '@/services/soundService';
 import { DAILY_BONUS_POINTS, useZadStore } from '@/store/useZadStore';
+import { useAuthSyncStore } from '@/sync/syncEngine';
 import { PrayerKey } from '@/types/zad';
 import {
   addDaysIso,
@@ -407,6 +408,12 @@ export default function PrayerMapScreen() {
     }
 
     const totalAwarded = payload.pointsEarned + payload.bonusEarned;
+    void useAuthSyncStore.getState().queuePointsEvent({
+      source: 'prayer',
+      points: totalAwarded,
+      dateIso,
+      refId: `${dateIso}:${prayerKey}`,
+    });
 
     setBurstEvent((prev) => ({
       id: (prev?.id ?? 0) + 1,

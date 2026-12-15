@@ -46,6 +46,7 @@ import {
 } from '@/services/quranService';
 import { playSound } from '@/services/soundService';
 import { useZadStore } from '@/store/useZadStore';
+import { useAuthSyncStore } from '@/sync/syncEngine';
 import { toLocalIsoDate } from '@/utils/prayerTimes';
 
 const ALL_PAGES = Array.from({ length: TOTAL_QURAN_PAGES }, (_, i) => i + 1);
@@ -330,9 +331,17 @@ export default function QuranScreen() {
         playSound('prayer');
       }
 
+      const totalAwarded = result.pointsEarned + result.bonusEarned;
+      void useAuthSyncStore.getState().queuePointsEvent({
+        source: 'quran',
+        points: totalAwarded,
+        dateIso: todayIso,
+        refId: `${todayIso}:p${pageToCredit}`,
+      });
+
       showIslandNotice({
         variant: result.wirdCompleted ? 'bonus' : 'points',
-        points: result.pointsEarned + result.bonusEarned,
+        points: totalAwarded,
         title: result.wirdCompleted
           ? 'اكتمل الورد اليومي'
           : `صفحة ${toArabicNumber(pageToCredit)}`,
